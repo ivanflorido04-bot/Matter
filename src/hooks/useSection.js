@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const SECTIONS = ['todo', 'habits', 'challenges', 'rewards']
+const SECTIONS = ['todo', 'habits', 'challenges', 'rewards', 'knowledge']
 const KEY = 'todo.section'
 
 const fromHash = () => {
@@ -16,7 +16,7 @@ const fromStorage = () => {
   }
 }
 
-// Sección activa sincronizada con la URL (#todo / #habits).
+// Sección activa sincronizada con la URL (#todo / #habits / #knowledge…).
 // Se conserva al recargar y funciona con los botones atrás/adelante.
 export function useSection() {
   const [section, setSection] = useState(() => fromHash() ?? fromStorage() ?? 'todo')
@@ -39,9 +39,13 @@ export function useSection() {
     }
   }, [section])
 
+  // La sección cambia en el mismo clic (sin esperar al evento hashchange, que llega en
+  // otra tarea y retrasaba un fotograma el contenido nuevo). pushState crea la entrada del
+  // historial; atrás/adelante siguen llegando por hashchange.
   const go = (s) => {
     if (!SECTIONS.includes(s) || s === section) return
-    window.location.hash = s // dispara hashchange y crea entrada en el historial
+    setSection(s)
+    history.pushState(null, '', `#${s}`)
   }
 
   return [section, go]

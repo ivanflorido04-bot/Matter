@@ -29,9 +29,11 @@ function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onDelete }) {
   }
 
   const overdue = isOverdue(task, today)
+  // Solo la tarea recién creada entra con movimiento; las existentes se pintan en su sitio
+  const isNew = Date.now() - Date.parse(task.createdAt ?? 0) < 1500
 
   return (
-    <li className={`glass task-item task-enter priority-${task.priority} ${task.completed ? 'is-done' : ''}`}>
+    <li className={`glass task-item ${isNew ? 'task-enter' : ''} priority-${task.priority} ${task.completed ? 'is-done' : ''}`}>
       <button
         type="button"
         role="checkbox"

@@ -12,7 +12,7 @@ export default function RewardsSection({ game }) {
   const { items, ledger, summary } = game
   const { level } = summary
   const [tab, setTab] = useState('store')
-  const [tabDir, setTabDir] = useState(1)
+  const [tabDir, setTabDir] = useState(0) // 0: recién montada, sin desplazamiento (ya se mueve la sección)
   const [category, setCategory] = useState('all')
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -107,7 +107,7 @@ export default function RewardsSection({ game }) {
         />
       </div>
 
-      <div key={tab} className={`c-list ${tabDir > 0 ? 'from-right' : 'from-left'}`}>
+      <div key={tab} className={`c-list ${tabDir > 0 ? 'from-right' : tabDir < 0 ? 'from-left' : ''}`}>
         {tab === 'store' ? (
           items.length === 0 ? (
             <div className="glass habits-empty c-empty">

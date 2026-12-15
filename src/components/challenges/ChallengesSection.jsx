@@ -15,7 +15,7 @@ const ORDER = { active: 0, overdue: 1, scheduled: 2, paused: 3 }
 export default function ChallengesSection({ api }) {
   const { today, all } = api
   const [tab, setTab] = useState('active')
-  const [tabDir, setTabDir] = useState(1)
+  const [tabDir, setTabDir] = useState(0) // 0: recién montada, sin desplazamiento (ya se mueve la sección)
   const [showHistory, setShowHistory] = useState(false)
   // Paneles (el contenido se conserva durante la animación de cierre)
   const [formOpen, setFormOpen] = useState(false)
@@ -97,7 +97,7 @@ export default function ChallengesSection({ api }) {
         />
       </div>
 
-      <div key={tab} className={`c-list ${tabDir > 0 ? 'from-right' : 'from-left'}`}>
+      <div key={tab} className={`c-list ${tabDir > 0 ? 'from-right' : tabDir < 0 ? 'from-left' : ''}`}>
         {list.length === 0 ? (
           <div className="glass habits-empty c-empty">
             <span className="habits-empty-icon"><HabitIcon name={tab === 'active' ? 'run' : 'sparkle'} size={28} /></span>

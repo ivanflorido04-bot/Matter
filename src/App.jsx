@@ -7,13 +7,12 @@ import TaskForm from './components/TaskForm'
 import TasksBoard from './components/TasksBoard'
 import StreakCard from './components/streak/StreakCard'
 import ProductivityCard from './components/analytics/ProductivityCard'
-import Segmented from './components/ui/Segmented'
+import FloatingNav from './components/nav/FloatingNav'
 import { useHabits } from './hooks/useHabits'
 import { useSection } from './hooks/useSection'
 import { useFocusTimer } from './hooks/useFocusTimer'
 import FocusCard from './components/focus/FocusCard'
 import SettingsSheet from './components/SettingsSheet'
-import { GearIcon } from './components/Icons'
 import { useTheme } from './hooks/useTheme'
 import { useChallenges } from './hooks/useChallenges'
 import ChallengesDashCard from './components/challenges/ChallengesDashCard'
@@ -40,12 +39,14 @@ function preloadable(load) {
 const HabitsSection = preloadable(() => import('./components/habits/HabitsSection'))
 const ChallengesSection = preloadable(() => import('./components/challenges/ChallengesSection'))
 const RewardsSection = preloadable(() => import('./components/rewards/RewardsSection'))
+const KnowledgeSection = preloadable(() => import('./components/knowledge/KnowledgeSection'))
 
 const SECTIONS = [
   { value: 'todo', label: 'To-Do List', short: 'To-Do' },
   { value: 'habits', label: 'Habit Tracker', short: 'Habits' },
   { value: 'challenges', label: 'Challenges', short: 'Challenges' },
   { value: 'rewards', label: 'Rewards', short: 'Rewards' },
+  { value: 'knowledge', label: 'Knowledge Hub', short: 'Hub' },
 ]
 
 export default function App() {
@@ -55,6 +56,7 @@ export default function App() {
   const [section, setSection] = useSection()
   const themeApi = useTheme()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const openSettings = useCallback(() => setSettingsOpen(true), [])
 
   // Registros reales de hábitos para Productivity (Habits / Overall)
   // (solo se calculan cuando se ve el panel: marcar hábitos en su sección no los recalcula)
@@ -94,7 +96,7 @@ export default function App() {
   })
 
   useEffect(() => {
-    const preload = () => [HabitsSection, ChallengesSection, RewardsSection].forEach((S) => S.preload())
+    const preload = () => [HabitsSection, ChallengesSection, RewardsSection, KnowledgeSection].forEach((S) => S.preload())
     if (typeof requestIdleCallback === 'function') {
       const id = requestIdleCallback(preload, { timeout: 3000 })
       return () => cancelIdleCallback(id)
@@ -141,12 +143,7 @@ export default function App() {
       </div>
       <Header total={tasks.length} pending={pending} overdue={overdue} activity={activity} />
 
-      <nav className="section-switch" aria-label="Secciones">
-        <Segmented label="Sección" options={SECTIONS} value={section} onChange={setSection} />
-        <button type="button" className="glass settings-btn" onClick={() => setSettingsOpen(true)} aria-label="Ajustes">
-          <GearIcon />
-        </button>
-      </nav>
+      <FloatingNav sections={SECTIONS} value={section} onChange={setSection} onSettings={openSettings} />
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} themeApi={themeApi} />
 
       {section === 'todo' ? (
@@ -181,9 +178,13 @@ export default function App() {
           <main key="challenges" className="section section-from-right habits-container">
             <ChallengesSection api={challengesApi} />
           </main>
-        ) : (
+        ) : section === 'rewards' ? (
           <main key="rewards" className="section section-from-right habits-container">
             <RewardsSection game={game} />
+          </main>
+        ) : (
+          <main key="knowledge" className="section section-from-right habits-container">
+            <KnowledgeSection />
           </main>
         )}
         </Suspense>
