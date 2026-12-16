@@ -1,5 +1,8 @@
 import KnowledgeIcon, { LEARN_AREAS } from './KnowledgeIcons'
 import { relativeDay } from './shared'
+import FocusChip, { FocusTime } from '../focus/FocusChip'
+import { useFocus } from '../../hooks/focusContext'
+import { minutesFor } from '../../utils/focusLog'
 
 // Estados de un conocimiento, en el orden en que se muestran
 export const LEARN_STATUS = {
@@ -22,6 +25,8 @@ export default function LearningCard({ item, index = 0, onOpen, isOrigin = false
   const area = LEARN_AREAS[item.area] ?? LEARN_AREAS.mind
   const status = LEARN_STATUS[item.status] ? item.status : 'planned'
   const pct = Math.min(100, Math.max(0, Math.round(item.progress ?? 0)))
+  const focus = useFocus()
+  const focusMinutes = focus ? minutesFor(focus.log, 'learning', item.id) : 0
 
   return (
     <article
@@ -79,6 +84,8 @@ export default function LearningCard({ item, index = 0, onOpen, isOrigin = false
         <span>
           {status === 'mastered' ? 'Dominado' : 'Actualizado'} {relativeDay(item.updatedAt).toLowerCase()}
         </span>
+        <FocusTime minutes={focusMinutes} />
+        {status !== 'mastered' && <FocusChip link={{ kind: 'learning', id: item.id }} title={item.name} label="Estudiar" className="kh-learn-focus" />}
       </footer>
     </article>
   )

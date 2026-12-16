@@ -15,6 +15,9 @@ import { useHabits } from './hooks/useHabits'
 import { useRoutines } from './hooks/useRoutines'
 import { useSection } from './hooks/useSection'
 import { useFocusTimer } from './hooks/useFocusTimer'
+import { useLocalStorage } from './hooks/useLocalStorage'
+import { FocusContext } from './hooks/focusContext'
+import { addSession, sanitizeLog, sessionFrom } from './utils/focusLog'
 import FocusCard from './components/focus/FocusCard'
 import SettingsSheet from './components/SettingsSheet'
 import { useTheme } from './hooks/useTheme'
@@ -126,13 +129,31 @@ export default function App() {
   })
 
   // Focus: el temporizador vive aquí para seguir funcionando con la tarjeta cerrada o en otra sección
+  // Registro de sesiones: en qué se invierte el tiempo (se sincroniza como el resto)
+  const [storedFocusLog, setFocusLog] = useLocalStorage('todo.focus.log', [])
+  const focusLog = useMemo(() => sanitizeLog(storedFocusLog), [storedFocusLog])
   const focus = useFocusTimer({
     onComplete: (session) => {
       const label = session.taskTitle || `Focus · ${Math.round(session.durationMs / 60000)} min`
       setActivity({ id: Date.now(), title: label })
       game.awardActivity('focus', `focus:${session.endsAt}`, `Sesión de Focus: ${label}`)
+      setFocusLog((log) => addSession(log, sessionFrom(session, session.durationMs, true)))
+      // Si era un paso de rutina, queda marcado al terminar
+      const l = session.link
+      if (l?.kind === 'routine') {
+        const checked = routinesApi.log[l.routineId]?.[routinesApi.today]?.steps ?? []
+        if (!checked.includes(l.stepId)) todayToggleStep(l.routineId, l.stepId)
+      }
+    },
+    // Finalizada antes de tiempo: no da Coins, pero el tiempo dedicado cuenta (desde 1 minuto)
+    onStop: (session, elapsed) => {
+      if (elapsed >= 60000) setFocusLog((log) => addSession(log, sessionFrom(session, elapsed, false)))
     },
   })
+  const focusCtx = useMemo(
+    () => ({ state: focus.state, startLink: focus.startLink, pause: focus.pause, resume: focus.resume, log: focusLog }),
+    [focus.state, focusLog], // eslint-disable-line react-hooks/exhaustive-deps
+  )
 
   useEffect(() => {
     const preload = () => [HabitsSection, RoutinesSection, ChallengesSection, RewardsSection, KnowledgeSection].forEach((S) => S.preload())
@@ -197,7 +218,10 @@ export default function App() {
     if (res.reopened) onRoutineReopened(routine)
   })
   const todayToggleChallenge = useStable((id) => challengesApi.toggleToday(id))
-  const todayFocusTask = useStable((task) => focus.startFor(task.id, task.title))
+  const todayFocusTask = useStable((task) => focus.startLink({ kind: 'task', id: task.id }, task.title))
+  const todayFocusStep = useStable((routine, step) =>
+    focus.startLink({ kind: 'routine', id: `${routine.id}:${step.id}`, routineId: routine.id, stepId: step.id }, `${step.title} · ${routine.name}`),
+  )
 
   // Referencia estable: las tareas que no cambian no se vuelven a pintar
   const toggleRef = useRef(handleToggle)
@@ -205,87 +229,90 @@ export default function App() {
   const onToggleTask = useCallback((id) => toggleRef.current(id), [])
 
   return (
-    <div className="app">
-      <div className="backdrop" aria-hidden="true">
-        <span className="blob blob-1" />
-        <span className="blob blob-2" />
-        <span className="blob blob-3" />
-      </div>
-      <Header total={tasks.length} pending={pending} overdue={overdue} activity={activity} />
-
-      <FloatingNav sections={SECTIONS} value={section} onChange={setSection} onSettings={openSettings} />
-      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} themeApi={themeApi} />
-
-      {section === 'todo' ? (
-        <div key="todo" className="section section-from-left">
-          <TasksHero total={tasks.length} pending={pending} action={<CalendarButton open={calendarOpen} onClick={toggleCalendar} />} />
-          <main className="container">
-            <div className={`tc-reveal ${calendarOpen ? 'is-open' : ''}`}>
-              <div className="tc-clip">
-                {calendarMounted && <TaskCalendar tasks={tasks} today={streak.today} onToggle={onToggleTask} onAddTask={addTask} onClose={closeCalendar} />}
-              </div>
-            </div>
-            <TodayCard
-              tasks={tasks}
-              habits={habitsApi.habits}
-              habitLog={habitsApi.log}
-              routines={routinesApi.routines}
-              routineLog={routinesApi.log}
-              challenges={challengesApi.all}
-              ledger={game.ledger}
-              today={streak.today}
-              focusState={focus.state}
-              onToggleTask={onToggleTask}
-              onAddTask={addTask}
-              onToggleHabit={todayToggleHabit}
-              onToggleStep={todayToggleStep}
-              onToggleChallenge={todayToggleChallenge}
-              onFocusTask={todayFocusTask}
-            />
-            <ProgressCard summary={game.summary} onOpen={() => setSection('rewards')} />
-            <StreakCard streak={streak} />
-            <FocusCard focus={focus} tasks={tasks} />
-            <ChallengesDashCard api={challengesApi} onOpenSection={() => setSection('challenges')} />
-            <ProductivityCard tasks={tasks} taskLog={streak.log} habits={habitRecords} />
-            <TaskForm onSubmit={addTask} />
-            <TasksBoard tasks={tasks} today={streak.today} onToggle={onToggleTask} onUpdate={updateTask} onSubtasks={updateSubtasks} onDelete={deleteTask} onClearCompleted={clearCompleted} />
-          </main>
+    <FocusContext.Provider value={focusCtx}>
+      <div className="app">
+        <div className="backdrop" aria-hidden="true">
+          <span className="blob blob-1" />
+          <span className="blob blob-2" />
+          <span className="blob blob-3" />
         </div>
-      ) : (
-        <Suspense fallback={null}>
-          {section === 'habits' ? (
-          <main key="habits" className="section section-from-right habits-container">
-            <HabitsSection
-              habitsApi={habitsApi}
-              onCompleted={onHabitCompleted}
-              onToggled={onHabitToggled}
-            />
-          </main>
-        ) : section === 'routines' ? (
-          <main key="routines" className="section section-from-right habits-container">
-            <RoutinesSection
-              api={routinesApi}
-              onCompleted={onRoutineCompleted}
-              onReopened={onRoutineReopened}
-            />
-          </main>
-        ) : section === 'challenges' ? (
-          <main key="challenges" className="section section-from-right habits-container">
-            <ChallengesSection api={challengesApi} />
-          </main>
-        ) : section === 'rewards' ? (
-          <main key="rewards" className="section section-from-right habits-container">
-            <RewardsSection game={game} />
-          </main>
-        ) : (
-          <main key="knowledge" className="section section-from-right habits-container">
-            <KnowledgeSection />
-          </main>
-        )}
-        </Suspense>
-      )}
+        <Header total={tasks.length} pending={pending} overdue={overdue} activity={activity} />
 
-      <RewardToasts burst={game.burst} level={game.summary.level} />
-    </div>
+        <FloatingNav sections={SECTIONS} value={section} onChange={setSection} onSettings={openSettings} />
+        <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} themeApi={themeApi} />
+
+        {section === 'todo' ? (
+          <div key="todo" className="section section-from-left">
+            <TasksHero total={tasks.length} pending={pending} action={<CalendarButton open={calendarOpen} onClick={toggleCalendar} />} />
+            <main className="container">
+              <div className={`tc-reveal ${calendarOpen ? 'is-open' : ''}`}>
+                <div className="tc-clip">
+                  {calendarMounted && <TaskCalendar tasks={tasks} today={streak.today} onToggle={onToggleTask} onAddTask={addTask} onClose={closeCalendar} />}
+                </div>
+              </div>
+              <TodayCard
+                tasks={tasks}
+                habits={habitsApi.habits}
+                habitLog={habitsApi.log}
+                routines={routinesApi.routines}
+                routineLog={routinesApi.log}
+                challenges={challengesApi.all}
+                ledger={game.ledger}
+                today={streak.today}
+                focusState={focus.state}
+                onToggleTask={onToggleTask}
+                onAddTask={addTask}
+                onToggleHabit={todayToggleHabit}
+                onToggleStep={todayToggleStep}
+                onToggleChallenge={todayToggleChallenge}
+                onFocusTask={todayFocusTask}
+                onFocusStep={todayFocusStep}
+              />
+              <ProgressCard summary={game.summary} onOpen={() => setSection('rewards')} />
+              <StreakCard streak={streak} />
+              <FocusCard focus={focus} tasks={tasks} log={focusLog} today={streak.today} />
+              <ChallengesDashCard api={challengesApi} onOpenSection={() => setSection('challenges')} />
+              <ProductivityCard tasks={tasks} taskLog={streak.log} habits={habitRecords} />
+              <TaskForm onSubmit={addTask} />
+              <TasksBoard tasks={tasks} today={streak.today} onToggle={onToggleTask} onUpdate={updateTask} onSubtasks={updateSubtasks} onDelete={deleteTask} onClearCompleted={clearCompleted} />
+            </main>
+          </div>
+        ) : (
+          <Suspense fallback={null}>
+            {section === 'habits' ? (
+            <main key="habits" className="section section-from-right habits-container">
+              <HabitsSection
+                habitsApi={habitsApi}
+                onCompleted={onHabitCompleted}
+                onToggled={onHabitToggled}
+              />
+            </main>
+          ) : section === 'routines' ? (
+            <main key="routines" className="section section-from-right habits-container">
+              <RoutinesSection
+                api={routinesApi}
+                onCompleted={onRoutineCompleted}
+                onReopened={onRoutineReopened}
+              />
+            </main>
+          ) : section === 'challenges' ? (
+            <main key="challenges" className="section section-from-right habits-container">
+              <ChallengesSection api={challengesApi} />
+            </main>
+          ) : section === 'rewards' ? (
+            <main key="rewards" className="section section-from-right habits-container">
+              <RewardsSection game={game} />
+            </main>
+          ) : (
+            <main key="knowledge" className="section section-from-right habits-container">
+              <KnowledgeSection />
+            </main>
+          )}
+          </Suspense>
+        )}
+
+        <RewardToasts burst={game.burst} level={game.summary.level} />
+      </div>
+    </FocusContext.Provider>
   )
 }

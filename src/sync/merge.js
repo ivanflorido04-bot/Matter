@@ -5,7 +5,7 @@
  * Cada "colección" (tareas, hábitos, notas…) se guarda en Supabase como una fila con el mismo JSON
  * que usa localStorage. Normalmente gana el cambio más reciente; solo cuando los dos lados
  * han cambiado a la vez (p. ej. sin conexión) se combinan sin perder nada:
- *   - listas con id (tareas, hábitos, retos, recompensas, movimientos de Coins, notas,
+ *   - listas con id (tareas, hábitos, retos, recompensas, movimientos de Coins, sesiones de Focus, notas,
  *     learnings, rutinas): unión por id; en notas, learnings y rutinas, si se editó la misma en los dos
  *     lados, gana la edición más reciente
  *   - registros por día (rachas, hábitos, rutinas): unión de días (en rutinas, también de pasos)
@@ -26,6 +26,7 @@ export const SYNC_KEYS = [
   'knowledge.learning',
   'todo.routines',
   'todo.routines.log',
+  'todo.focus.log',
 ]
 
 // Valores iniciales (los mismos que usan los hooks cuando no hay nada guardado)
@@ -43,9 +44,10 @@ export const DEFAULTS = {
   'knowledge.learning': [],
   'todo.routines': [],
   'todo.routines.log': {},
+  'todo.focus.log': [],
 }
 
-const BY_ID = new Set(['todo.tasks', 'todo.habits', 'todo.challenges', 'todo.rewards.ledger', 'todo.rewards.items', 'knowledge.notes', 'knowledge.learning', 'todo.routines'])
+const BY_ID = new Set(['todo.tasks', 'todo.habits', 'todo.challenges', 'todo.rewards.ledger', 'todo.rewards.items', 'knowledge.notes', 'knowledge.learning', 'todo.routines', 'todo.focus.log'])
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 export const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -85,7 +87,7 @@ function unionDays(local, remote, combine) {
 export function mergeValues(key, local, remote) {
   if (local === undefined) return remote
   if (remote === undefined) return local
-  if (BY_ID.has(key)) return unionById(local, remote, key === 'todo.rewards.ledger')
+  if (BY_ID.has(key)) return unionById(local, remote, key === 'todo.rewards.ledger' || key === 'todo.focus.log')
   if (key === 'todo.streak.log') return unionDays(local, remote, (a, b) => Math.max(Number(a) || 0, Number(b) || 0))
   if (key === 'todo.habits.log') return unionDays(local, remote, (a, b) => unionDays(a, b, () => 1))
   if (key === 'todo.routines.log') {

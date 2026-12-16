@@ -19,7 +19,7 @@ function Tick({ done }) {
   )
 }
 
-function NextUp({ next, focusIdle, onTask, onStep, onHabit, onChallenge, onFocus }) {
+function NextUp({ next, focusIdle, onTask, onStep, onHabit, onChallenge, onFocus, onFocusStep }) {
   let icon, color, title, context, act
   if (next.kind === 'routine') {
     icon = next.routine.icon
@@ -58,8 +58,14 @@ function NextUp({ next, focusIdle, onTask, onStep, onHabit, onChallenge, onFocus
         <strong>{title}</strong>
         <span className="td-next-context">{context}</span>
       </div>
-      {next.kind === 'task' && focusIdle && (
-        <button type="button" className="icon-btn td-focus" onClick={() => onFocus(next.task)} aria-label={`Empezar Focus con ${next.task.title}`} title="Empezar Focus">
+      {(next.kind === 'task' || next.kind === 'routine') && focusIdle && (
+        <button
+          type="button"
+          className="icon-btn td-focus"
+          onClick={() => (next.kind === 'task' ? onFocus(next.task) : onFocusStep(next.routine, next.step))}
+          aria-label={`Empezar Focus con ${title}`}
+          title="Empezar Focus"
+        >
           <TimerIcon width={18} height={18} />
         </button>
       )}
@@ -70,7 +76,7 @@ function NextUp({ next, focusIdle, onTask, onStep, onHabit, onChallenge, onFocus
   )
 }
 
-function TodayCard({ tasks, habits, habitLog, routines, routineLog, challenges, ledger, today, focusState, onToggleTask, onAddTask, onToggleHabit, onToggleStep, onToggleChallenge, onFocusTask }) {
+function TodayCard({ tasks, habits, habitLog, routines, routineLog, challenges, ledger, today, focusState, onToggleTask, onAddTask, onToggleHabit, onToggleStep, onToggleChallenge, onFocusTask, onFocusStep }) {
   const day = useMemo(
     () => buildToday({ tasks, habits, habitLog, routines, routineLog, challenges, today }),
     [tasks, habits, habitLog, routines, routineLog, challenges, today],
@@ -140,6 +146,7 @@ function TodayCard({ tasks, habits, habitLog, routines, routineLog, challenges, 
           onHabit={onToggleHabit}
           onChallenge={onToggleChallenge}
           onFocus={onFocusTask}
+          onFocusStep={onFocusStep}
         />
       ) : day.allDone ? (
         <div className="td-done-banner">

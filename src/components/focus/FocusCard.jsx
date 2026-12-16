@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import RollingNumber from '../streak/RollingNumber'
 import Select from '../ui/Select'
 import { useNow } from '../../hooks/useFocusTimer'
 import { ChevronIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon, StopIcon, TimerIcon } from '../Icons'
 import { MAX_MINUTES, MIN_MINUTES, PRESETS, clampMinutes, formatClock, progressAt, remainingAt } from '../../utils/focus'
+import { formatMinutes, weekSummary } from '../../utils/focusLog'
 
 const R = 104
 const C = 2 * Math.PI * R
@@ -31,7 +32,55 @@ function Clock({ ms, className }) {
  * El estado del temporizador vive fuera (useFocusTimer en App), así que abrir o cerrar
  * la tarjeta nunca lo reinicia.
  */
-export default function FocusCard({ focus, tasks }) {
+const KIND_LABEL = { task: 'Tarea', learning: 'Learning', routine: 'Rutina' }
+const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+
+// Resumen de la semana: cuánto Focus y en qué se ha invertido
+function WeekFocus({ log, today }) {
+  const w = useMemo(() => weekSummary(log, today), [log, today])
+  const maxDay = Math.max(1, ...w.days.map((d) => d.minutes))
+  const top = w.items.slice(0, 5)
+  const maxItem = Math.max(1, ...top.map((i) => i.minutes))
+  return (
+    <div className="fw">
+      <div className="fw-head">
+        <span className="focus-label">Esta semana</span>
+        <span className="fw-total">
+          {w.total ? formatMinutes(w.total) : 'Sin sesiones todavía'}
+          {w.sessions > 0 && <small> · {w.sessions} sesi{w.sessions === 1 ? 'ón' : 'ones'}</small>}
+        </span>
+      </div>
+      <div className="fw-days" aria-hidden="true">
+        {w.days.map((d, i) => (
+          <span key={d.iso} className={`fw-day ${d.iso === today ? 'is-today' : ''}`}>
+            <i style={{ '--v': d.minutes / maxDay }} />
+            <b>{DAY_LETTERS[i]}</b>
+          </span>
+        ))}
+      </div>
+      {top.length > 0 && (
+        <ul className="fw-items" aria-label="En qué has invertido el tiempo esta semana">
+          {top.map((it, i) => (
+            <li key={it.key} style={{ '--i': i }}>
+              <div className="fw-item-row">
+                <span className="fw-item-title">
+                  {it.title}
+                  {it.kind && <small>{KIND_LABEL[it.kind]}</small>}
+                </span>
+                <span className="fw-item-min">{formatMinutes(it.minutes)}</span>
+              </div>
+              <span className={`fw-bar k-${it.kind ?? 'free'}`}>
+                <i style={{ transform: `scaleX(${it.minutes / maxItem})` }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+export default function FocusCard({ focus, tasks, log = [], today }) {
   const { state } = focus
   const [open, setOpen] = useState(false)
   const minutes = Math.round(state.durationMs / 60000)
@@ -77,6 +126,9 @@ export default function FocusCard({ focus, tasks }) {
   if (state.taskId && !taskOptions.some((o) => o.value === state.taskId)) {
     taskOptions.push({ value: state.taskId, label: state.taskTitle ?? 'Tarea' })
   }
+  // Vinculado a un learning o a un paso de rutina (empezado desde allí)
+  const otherLink = state.link && state.link.kind !== 'task'
+  if (otherLink) taskOptions.push({ value: '__link', label: `${state.taskTitle ?? ''} · ${KIND_LABEL[state.link.kind]}` })
 
   const primary = () => {
     if (state.status === 'running') focus.pause()
@@ -198,12 +250,12 @@ export default function FocusCard({ focus, tasks }) {
             </div>
 
             <div className="f-item" style={{ '--i': 2 }}>
-              <span className="focus-label">Tarea vinculada</span>
+              <span className="focus-label">Vinculado a</span>
               <Select
-                label="Tarea vinculada"
-                value={state.taskId ?? ''}
+                label="Vinculado a"
+                value={otherLink ? '__link' : state.taskId ?? ''}
                 options={taskOptions}
-                onChange={(id) => focus.setTask(id || null, taskOptions.find((o) => o.value === id)?.label ?? null)}
+                onChange={(id) => id !== '__link' && focus.setTask(id || null, taskOptions.find((o) => o.value === id)?.label ?? null)}
                 className="focus-task-select"
               />
             </div>
@@ -226,6 +278,10 @@ export default function FocusCard({ focus, tasks }) {
                   {state.status === 'finished' ? 'Nueva sesión' : 'Iniciar sesión'}
                 </button>
               )}
+            </div>
+
+            <div className="f-item" style={{ '--i': 4 }}>
+              <WeekFocus log={log} today={today} />
             </div>
           </div>
         </div>

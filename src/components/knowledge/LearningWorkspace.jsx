@@ -9,6 +9,9 @@ import { autoStatus, uid } from './useKnowledge'
 import { Ring } from '../challenges/shared'
 import { CheckIcon, CloseIcon, PencilIcon, PlusIcon, TrashIcon } from '../Icons'
 import { relativeDay } from './shared'
+import FocusChip, { FocusTime } from '../focus/FocusChip'
+import { useFocus } from '../../hooks/focusContext'
+import { minutesFor } from '../../utils/focusLog'
 
 // Learning Workspace: ventana flotante que se expande desde la tarjeta.
 // Izquierda: información, progreso y pasos. Derecha: bloc de notas con guardado automático.
@@ -18,6 +21,8 @@ export default function LearningWorkspace({ item, update, remove, onClose }) {
   const steps = item.steps
   const done = steps.filter((s) => s.done).length
   const pct = Math.min(100, Math.max(0, Math.round(item.progress ?? 0)))
+  const focusCtx = useFocus()
+  const focusMinutes = focusCtx ? minutesFor(focusCtx.log, 'learning', item.id) : 0
   const [editing, setEditing] = useState(false)
   const deleting = useRef(false)
 
@@ -80,7 +85,9 @@ export default function LearningWorkspace({ item, update, remove, onClose }) {
                   {LEARN_STATUS[status].label}
                 </span>
                 <span className="lw-head-area">{area.label}</span>
+                <FocusTime minutes={focusMinutes} />
               </span>
+              {status !== 'mastered' && <FocusChip link={{ kind: 'learning', id: item.id }} title={item.name} label="Estudiar" className="lw-focus" />}
             </div>
             <div className="lw-head-progress" aria-label={`Progreso ${pct}%`}>
               <Ring pct={pct / 100} size={36} stroke={4} />

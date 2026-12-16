@@ -5,6 +5,7 @@ import RollingNumber from '../streak/RollingNumber'
 import { Popover, usePopover } from '../ui/Popover'
 import { CheckIcon, ChevronIcon, PencilIcon, TrashIcon } from '../Icons'
 import { onColor } from '../../utils/habits'
+import FocusChip from '../focus/FocusChip'
 import { WEEK, createdDay, dayProgress, daysLabel, nextScheduled, routineCellStatus, routineStats } from '../../utils/routines'
 
 function SmallFlame({ lit }) {
@@ -123,6 +124,7 @@ export default function RoutineCard({ routine, days, today, index, onToggleStep,
                 <span className="routine-step-title">{s.title}</span>
                 {isNext && <span className="routine-step-next">Siguiente</span>}
               </button>
+              {isNext && <FocusChip link={{ kind: 'routine', id: `${routine.id}:${s.id}`, routineId: routine.id, stepId: s.id }} title={`${s.title} · ${routine.name}`} label="" className="routine-step-focus" />}
             </li>
           )
         })}

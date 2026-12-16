@@ -4,6 +4,9 @@ import { priorityLabel } from '../utils/constants'
 import { formatRelative, todayISO } from '../utils/dates'
 import { CalendarIcon, CheckIcon, ChecklistIcon, ChevronIcon, CloseIcon, LoopIcon, PencilIcon, PlusIcon, TrashIcon } from './Icons'
 import { normalizeRepeat, repeatLabel } from '../utils/recurrence'
+import { FocusTime } from './focus/FocusChip'
+import { useFocus } from '../hooks/focusContext'
+import { minutesFor } from '../utils/focusLog'
 import { MAX_SUBTASK, MAX_SUBTASKS, addSubtask, listOf, progress, removeSubtask, toggleSubtask } from '../utils/subtasks'
 
 // Subtareas abiertas o cerradas: solo en este dispositivo (no va en la tarea ni se sincroniza).
@@ -47,6 +50,8 @@ function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onSubtasks, on
   const [draft, setDraft] = useState('')
   const subs = listOf(task)
   const sp = progress(task)
+  const focusCtx = useFocus()
+  const focusMinutes = focusCtx ? minutesFor(focusCtx.log, 'task', task.id) : 0
   const addSub = (e) => {
     e.preventDefault()
     if (!draft.trim()) return
@@ -109,6 +114,7 @@ function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onSubtasks, on
               {repeatLabel(task.repeat)}
             </span>
           )}
+          {focusMinutes > 0 && <FocusTime minutes={focusMinutes} className="tag" />}
           {sp.total > 0 && (
             <button type="button" className={`tag tag-subs ${sp.all ? 'is-all' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={`Subtareas: ${sp.done} de ${sp.total}. ${open ? 'Ocultar' : 'Mostrar'}`}>
               <ChecklistIcon width={12} height={12} />

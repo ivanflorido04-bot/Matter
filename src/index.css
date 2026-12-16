@@ -3231,3 +3231,60 @@ button.tag { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-we
 @media (prefers-reduced-motion: reduce) {
   .tc, .tc-reveal { transition: none; }
 }
+
+/* =========================================================
+   Focus conectado a todo: botón ⏱, tiempo dedicado y resumen semanal
+   ========================================================= */
+.focus-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; flex-shrink: 0;
+  border: 0; border-radius: 99px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--accent) var(--ink-amt), var(--ink-to)); background: color-mix(in srgb, var(--accent) 12%, transparent);
+  transition: background var(--t) var(--ease), color var(--t) var(--ease), transform 0.3s var(--ease), opacity var(--t) var(--ease);
+}
+.focus-chip:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.focus-chip:active:not(:disabled) { transform: scale(0.94); }
+.focus-chip:disabled { opacity: 0.35; cursor: default; }
+.focus-chip:empty, .focus-chip span:empty { display: none; }
+.focus-chip.is-running { color: #fff; background: var(--accent); box-shadow: 0 6px 18px -8px var(--accent); }
+.focus-chip.is-running svg { animation: breathe 2.4s ease-in-out infinite; }
+.focus-chip.is-paused { color: var(--orange); background: color-mix(in srgb, var(--orange) 14%, transparent); }
+.focus-time { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tag.focus-time { color: var(--text-2); }
+
+/* Learnings: en el pie de la tarjeta y en la cabecera del workspace */
+.kh-learn-foot .focus-time { margin-left: 8px; }
+.kh-learn-focus { margin-left: auto; }
+.lw-focus { align-self: flex-start; margin-top: 6px; }
+.lw-head-title { min-width: 0; }
+
+/* Rutinas: botón en el paso "Siguiente" */
+.routine-step { display: flex; align-items: center; gap: 6px; }
+.routine-step > button:first-child { flex: 1; min-width: 0; }
+.routine-step .focus-chip.routine-step-focus { width: auto; min-height: 0; height: 32px; padding: 0 10px; border-radius: 99px; text-align: center; }
+.routine-step.is-next .focus-chip.routine-step-focus { background: color-mix(in srgb, var(--h) 16%, transparent); color: color-mix(in srgb, var(--h) var(--ink-amt), var(--ink-to)); }
+.routine-step.is-next .focus-chip.routine-step-focus.is-running { background: var(--h); color: var(--on-h); box-shadow: 0 6px 18px -8px var(--h); }
+
+/* Resumen semanal dentro de Focus */
+.fw { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid rgb(var(--fg) / calc(0.07 * var(--fg-k))); }
+.fw-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fw-total { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fw-total small { font-size: 12px; font-weight: 500; color: var(--text-3); }
+.fw-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 64px; align-items: end; }
+.fw-day { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.fw-day i { width: 100%; max-width: 26px; height: calc(4px + var(--v) * 40px); border-radius: 6px; background: color-mix(in srgb, var(--accent) 35%, transparent); transition: height 0.9s var(--ease); }
+.fw-day.is-today i { background: var(--accent); }
+.fw-day b { font-size: 10px; font-weight: 600; color: var(--text-3); }
+.fw-day.is-today b { color: var(--text); }
+.fw-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fw-items li { display: flex; flex-direction: column; gap: 5px; animation: rise 0.6s var(--ease) both; animation-delay: calc(var(--i) * 60ms); }
+.fw-item-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.fw-item-title { min-width: 0; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-item-title small { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.fw-item-min { flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fw-bar { height: 5px; border-radius: 99px; overflow: hidden; background: rgb(var(--fg) / calc(0.06 * var(--fg-k))); }
+.fw-bar i { display: block; height: 100%; border-radius: inherit; transform-origin: left; transition: transform 0.9s var(--ease); }
+.fw-bar.k-task i { background: var(--accent); }
+.fw-bar.k-learning i { background: var(--xp, #a78bfa); }
+.fw-bar.k-routine i { background: var(--orange); }
+.fw-bar.k-free i { background: var(--text-3); }
+@media (prefers-reduced-motion: reduce) { .focus-chip.is-running svg { animation: none; } }

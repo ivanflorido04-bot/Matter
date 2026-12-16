@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocalStorage } from './useLocalStorage'
-import { actions, sanitizeFocus } from '../utils/focus'
+import { actions, remainingAt, sanitizeFocus } from '../utils/focus'
 
 // Estado del temporizador Focus. Vive en App (siempre montado), así que sigue
 // funcionando aunque la tarjeta esté cerrada o estés en la sección de hábitos.
 // No provoca renders continuos: el refresco visual lo hace la tarjeta con useNow.
-export function useFocusTimer({ onComplete } = {}) {
+export function useFocusTimer({ onComplete, onStop } = {}) {
   const [stored, setStored] = useLocalStorage('todo.focus', null)
   const state = useMemo(() => sanitizeFocus(stored), [stored])
   const onCompleteRef = useRef(onComplete)
   onCompleteRef.current = onComplete
+  const onStopRef = useRef(onStop)
+  onStopRef.current = onStop
 
   // Detecta el final de la sesión en el momento exacto (también tras volver a la pestaña)
   const [, force] = useState(0)
@@ -43,11 +45,19 @@ export function useFocusTimer({ onComplete } = {}) {
     setMinutes: run(actions.setMinutes),
     setTask: run(actions.setTask),
     start: () => setStored(actions.start(state, Date.now())),
-    // Vincula una tarea y empieza en un solo paso (desde "Mi día")
-    startFor: (taskId, title) => setStored(actions.start(actions.setTask(state, taskId, title), Date.now())),
+    // Vincula algo (tarea, learning o paso de rutina) y empieza en un solo paso
+    startLink: (link, title) => setStored(actions.start(actions.setLink(state, link, title), Date.now())),
+    setLink: run(actions.setLink),
     pause: () => setStored(actions.pause(state, Date.now())),
     resume: () => setStored(actions.resume(state, Date.now())),
-    stop: run(actions.stop),
+    // Finalizar antes de tiempo: se avisa con el tiempo realmente dedicado
+    stop: () => {
+      if (state.status === 'running' || state.status === 'paused') {
+        const elapsed = state.durationMs - remainingAt(state, Date.now())
+        onStopRef.current?.(state, elapsed)
+      }
+      setStored(actions.stop(state))
+    },
   }
 }
 
