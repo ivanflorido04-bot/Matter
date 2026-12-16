@@ -85,7 +85,7 @@ export default function Header({ total, pending, overdue, activity }) {
 
             <span className="island-title">
               <span className="island-layer island-default">
-                <span className="island-name">To-Do List</span>
+                <span className="island-name">Matter</span>
                 <span className="island-reveal">
                   <span className="island-sub">{summary}</span>
                 </span>

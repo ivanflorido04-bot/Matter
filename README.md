@@ -1,6 +1,6 @@
-# To-Do List · Habit Tracker
+# Matter
 
-Aplicación de productividad hecha con **React 19** y **Vite**, con estética oscura inspirada en Liquid Glass de Apple.
+**Matter** es una aplicación de productividad hecha con **React 19** y **Vite**, con estética oscura inspirada en Liquid Glass de Apple.
 Tiene dos secciones: una **To-Do List** y un **Habit Tracker**.
 
 ## Requisitos

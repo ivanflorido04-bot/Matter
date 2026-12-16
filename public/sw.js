@@ -10,7 +10,7 @@
  * - Los datos (tareas, hábitos, rachas) están en localStorage: el Service Worker no los
  *   lee ni los modifica, así que no hay riesgo de perder información.
  */
-const VERSION = 'v2'
+const VERSION = 'v3'
 const CACHE = `todo-app-${VERSION}`
 const SCOPE = self.registration.scope
 const INDEX = new URL('index.html', SCOPE).href
