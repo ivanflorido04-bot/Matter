@@ -3060,3 +3060,39 @@ input[type='search']::-webkit-search-cancel-button:hover { background: rgb(var(-
   .td-head-text h2 { font-size: 21px; }
   .td-ring { width: 66px; height: 66px; }
 }
+
+/* =========================================================
+   Escritura natural y dictado en "Nueva tarea"
+   ========================================================= */
+.mic-btn {
+  position: relative; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; flex-shrink: 0;
+  display: grid; place-items: center; cursor: pointer; background: transparent; color: var(--text-3);
+  transition: background var(--t) var(--ease), color var(--t) var(--ease), transform 0.3s var(--ease);
+}
+.mic-btn:hover { background: var(--fill); color: var(--text); }
+.mic-btn:active { transform: scale(0.92); }
+.mic-btn.is-listening { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+.mic-btn.is-listening::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--red); pointer-events: none;
+  animation: ripple 1.4s var(--ease) infinite;
+}
+
+.qa-reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t) var(--ease); }
+.qa-reveal.is-open { grid-template-rows: 1fr; }
+.qa-clip { overflow: hidden; min-height: 0; }
+.qa-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 6px 4px; }
+.qa-title { font-size: 13px; color: var(--text-2); margin-right: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.qa-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 4px 0 10px; border-radius: 99px;
+  font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--accent) var(--ink-amt), var(--ink-to));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  animation: rise 0.5s var(--ease) both;
+}
+.qa-chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+.qa-chip button {
+  width: 20px; height: 20px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
+  background: transparent; color: inherit; opacity: 0.6; transition: opacity var(--t) var(--ease), background var(--t) var(--ease);
+}
+.qa-chip button:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.qa-error { font-size: 13px; color: var(--orange); }
+@media (prefers-reduced-motion: reduce) { .mic-btn.is-listening::after { animation: none; } }

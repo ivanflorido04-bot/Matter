@@ -4,6 +4,7 @@ import RollingNumber from '../streak/RollingNumber'
 import { CheckIcon, ChevronIcon, PlusIcon, TimerIcon } from '../Icons'
 import { onColor } from '../../utils/habits'
 import { buildToday, earnedToday, greeting } from '../../utils/today'
+import { quickTask } from '../../utils/quickAdd'
 
 const MAX_TASKS = 5
 const C = 2 * Math.PI * 30
@@ -82,7 +83,9 @@ function TodayCard({ tasks, habits, habitLog, routines, routineLog, challenges, 
     e.preventDefault()
     const title = draft.trim()
     if (!title) return
-    onAddTask({ title, category: 'Personal', priority: 'medium', dueDate: today, repeat: 'none' })
+    // También entiende frases naturales ("llamar a Juan, es urgente"); sin fecha, es para hoy
+    const t = quickTask(title, today, { defaults: { dueDate: today, category: 'Personal' } })
+    onAddTask({ title: t.title, category: t.category, priority: t.priority, dueDate: t.dueDate, repeat: t.repeat ?? 'none' })
     setDraft('')
   }
 
