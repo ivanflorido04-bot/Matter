@@ -98,7 +98,6 @@ function TodayCard({ tasks, habits, habitLog, routines, routineLog, challenges, 
     <section className={`glass today-card ${day.allDone ? 'is-complete' : ''}`} aria-labelledby="today-title">
       <header className="td-head">
         <div className="td-head-text">
-          <span className="td-eyebrow">Mi día</span>
           <h2 id="today-title">{greeting(new Date().getHours())}</h2>
           <p>
             {day.total === 0
@@ -108,10 +107,10 @@ function TodayCard({ tasks, habits, habitLog, routines, routineLog, challenges, 
                 : `${pendingCount} ${pendingCount === 1 ? 'cosa pendiente' : 'cosas pendientes'} · ${day.done} de ${day.total} hechas`}
           </p>
           {(earned.coins > 0 || earned.xp > 0) && (
-            <div className="td-earned" aria-label={`Hoy has ganado ${earned.coins} Coins y ${earned.xp} XP`}>
+            <p className="td-earned" aria-label={`Hoy has ganado ${earned.coins} Coins y ${earned.xp} XP`}>
               <span className="td-earned-coins">+{earned.coins} Coins</span>
               <span className="td-earned-xp">+{earned.xp} XP</span>
-            </div>
+            </p>
           )}
         </div>
         <div className="td-ring" role="img" aria-label={`Progreso del día: ${day.pct}%`}>
