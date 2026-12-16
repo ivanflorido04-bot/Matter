@@ -8,6 +8,7 @@ import TasksBoard from './components/TasksBoard'
 import StreakCard from './components/streak/StreakCard'
 import ProductivityCard from './components/analytics/ProductivityCard'
 import FloatingNav from './components/nav/FloatingNav'
+import TodayCard from './components/today/TodayCard'
 import { useHabits } from './hooks/useHabits'
 import { useRoutines } from './hooks/useRoutines'
 import { useSection } from './hooks/useSection'
@@ -42,6 +43,14 @@ const RoutinesSection = preloadable(() => import('./components/routines/Routines
 const ChallengesSection = preloadable(() => import('./components/challenges/ChallengesSection'))
 const RewardsSection = preloadable(() => import('./components/rewards/RewardsSection'))
 const KnowledgeSection = preloadable(() => import('./components/knowledge/KnowledgeSection'))
+
+// Función con identidad estable que siempre llama a la versión más reciente
+// (así las tarjetas memorizadas no se vuelven a pintar en cada render de App)
+function useStable(fn) {
+  const ref = useRef(fn)
+  ref.current = fn
+  return useCallback((...args) => ref.current(...args), [])
+}
 
 const SECTIONS = [
   { value: 'todo', label: 'To-Do List', short: 'To-Do' },
@@ -133,6 +142,37 @@ export default function App() {
     }
     toggleTask(id)
   }
+  // Hábitos y rutinas: la misma lógica sirve para su sección y para "Mi día"
+  const onHabitCompleted = (h) => h && setActivity({ id: Date.now(), title: h.name })
+  const onHabitToggled = (h, done) => {
+    if (!h) return
+    const key = `habit:${h.id}:${habitsApi.today}`
+    if (done) game.awardActivity('habit', key, `Hábito: ${h.name}`)
+    else game.revokeActivity(key, `Hábito desmarcado: ${h.name}`)
+  }
+  const onRoutineCompleted = (r) => {
+    if (!r) return
+    setActivity({ id: Date.now(), title: `Rutina: ${r.name}` })
+    game.awardActivity('routine', `routine:${r.id}:${routinesApi.today}`, `Rutina completada: ${r.name}`)
+  }
+  const onRoutineReopened = (r) => r && game.revokeActivity(`routine:${r.id}:${routinesApi.today}`, `Rutina desmarcada: ${r.name}`)
+
+  // Acciones de "Mi día"
+  const todayToggleHabit = useStable((id) => {
+    const done = habitsApi.toggleToday(id)
+    const habit = habitsApi.habits.find((h) => h.id === id)
+    if (done) onHabitCompleted(habit)
+    onHabitToggled(habit, done)
+  })
+  const todayToggleStep = useStable((routineId, stepId) => {
+    const res = routinesApi.toggleStepToday(routineId, stepId)
+    const routine = routinesApi.routines.find((r) => r.id === routineId)
+    if (res.completed) onRoutineCompleted(routine)
+    if (res.reopened) onRoutineReopened(routine)
+  })
+  const todayToggleChallenge = useStable((id) => challengesApi.toggleToday(id))
+  const todayFocusTask = useStable((task) => focus.startFor(task.id, task.title))
+
   // Referencia estable: las tareas que no cambian no se vuelven a pintar
   const toggleRef = useRef(handleToggle)
   toggleRef.current = handleToggle
@@ -154,6 +194,23 @@ export default function App() {
         <div key="todo" className="section section-from-left">
           <TasksHero total={tasks.length} pending={pending} />
           <main className="container">
+            <TodayCard
+              tasks={tasks}
+              habits={habitsApi.habits}
+              habitLog={habitsApi.log}
+              routines={routinesApi.routines}
+              routineLog={routinesApi.log}
+              challenges={challengesApi.all}
+              ledger={game.ledger}
+              today={streak.today}
+              focusState={focus.state}
+              onToggleTask={onToggleTask}
+              onAddTask={addTask}
+              onToggleHabit={todayToggleHabit}
+              onToggleStep={todayToggleStep}
+              onToggleChallenge={todayToggleChallenge}
+              onFocusTask={todayFocusTask}
+            />
             <ProgressCard summary={game.summary} onOpen={() => setSection('rewards')} />
             <StreakCard streak={streak} />
             <FocusCard focus={focus} tasks={tasks} />
@@ -169,25 +226,16 @@ export default function App() {
           <main key="habits" className="section section-from-right habits-container">
             <HabitsSection
               habitsApi={habitsApi}
-              onCompleted={(h) => h && setActivity({ id: Date.now(), title: h.name })}
-              onToggled={(h, done) => {
-                if (!h) return
-                const key = `habit:${h.id}:${habitsApi.today}`
-                if (done) game.awardActivity('habit', key, `Hábito: ${h.name}`)
-                else game.revokeActivity(key, `Hábito desmarcado: ${h.name}`)
-              }}
+              onCompleted={onHabitCompleted}
+              onToggled={onHabitToggled}
             />
           </main>
         ) : section === 'routines' ? (
           <main key="routines" className="section section-from-right habits-container">
             <RoutinesSection
               api={routinesApi}
-              onCompleted={(r) => {
-                if (!r) return
-                setActivity({ id: Date.now(), title: `Rutina: ${r.name}` })
-                game.awardActivity('routine', `routine:${r.id}:${routinesApi.today}`, `Rutina completada: ${r.name}`)
-              }}
-              onReopened={(r) => r && game.revokeActivity(`routine:${r.id}:${routinesApi.today}`, `Rutina desmarcada: ${r.name}`)}
+              onCompleted={onRoutineCompleted}
+              onReopened={onRoutineReopened}
             />
           </main>
         ) : section === 'challenges' ? (

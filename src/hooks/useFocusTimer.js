@@ -43,6 +43,8 @@ export function useFocusTimer({ onComplete } = {}) {
     setMinutes: run(actions.setMinutes),
     setTask: run(actions.setTask),
     start: () => setStored(actions.start(state, Date.now())),
+    // Vincula una tarea y empieza en un solo paso (desde "Mi día")
+    startFor: (taskId, title) => setStored(actions.start(actions.setTask(state, taskId, title), Date.now())),
     pause: () => setStored(actions.pause(state, Date.now())),
     resume: () => setStored(actions.resume(state, Date.now())),
     stop: run(actions.stop),
