@@ -3133,3 +3133,101 @@ button.tag { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-we
 .subs-add { margin: 2px 0 0; }
 .subs-hide { align-self: flex-start; margin-left: 8px; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--accent) var(--ink-amt), var(--ink-to)); cursor: pointer; }
 @media (max-width: 600px) { .subs { padding-left: 8px; } }
+
+/* =========================================================
+   Calendario de tareas (opcional, se despliega desde el icono)
+   ========================================================= */
+.hero-with-action { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.hero-with-action > div { min-width: 0; }
+
+/* Botón con forma del icono de Calendario de Apple */
+.tc-button {
+  width: 58px; height: 58px; flex-shrink: 0; margin-bottom: 6px; padding: 0; border-radius: 16px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  border: 1px solid rgb(var(--fg) / calc(0.1 * var(--fg-k))); background: var(--glass-bg, var(--fill)); color: var(--text);
+  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  transition: transform 0.5s var(--ease), box-shadow 0.6s var(--ease), border-color 0.6s var(--ease), background 0.6s var(--ease);
+}
+.tc-button:hover { transform: translateY(-2px); }
+.tc-button:active { transform: scale(0.94); }
+.tc-button.is-open { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent), 0 10px 28px -14px rgb(0 0 0 / 0.5); }
+.tc-button-weekday { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--red); line-height: 1; }
+.tc-button-day { font-size: 27px; font-weight: 400; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* Despliegue: el hueco crece empujando el contenido y la tarjeta nace del icono (arriba a la derecha) */
+.tc-reveal {
+  display: grid; grid-template-rows: 0fr; margin-bottom: -14px;
+  transition: grid-template-rows 0.7s var(--ease), margin-bottom 0.7s var(--ease);
+}
+.tc-reveal.is-open { grid-template-rows: 1fr; margin-bottom: 0; }
+.tc-clip { overflow: hidden; min-height: 0; padding: 2px; margin: -2px; }
+.tc {
+  border-radius: var(--r-lg); padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  transform-origin: 100% 0; opacity: 0; transform: translateY(-14px) scale(0.94);
+  transition: opacity 0.5s var(--ease), transform 0.7s var(--ease);
+}
+.tc-reveal.is-open .tc { opacity: 1; transform: none; transition-delay: 0.06s; }
+
+.tc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tc-title { margin: 0 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; animation: rise 0.5s var(--ease) both; }
+.tc-nav { display: flex; align-items: center; gap: 2px; }
+.tc-nav .icon-btn { width: 34px; height: 34px; }
+.tc-today { height: 28px; margin-right: 4px; animation: rise 0.4s var(--ease) both; }
+
+.tc-weekdays, .tc-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 26px; gap: 2px; align-items: center; }
+.tc-weekdays span { text-align: center; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.tc-grid { display: flex; flex-direction: column; gap: 2px; touch-action: pan-y; }
+.tc-grid.from-right { animation: slide-right 0.6s var(--ease) both; }
+.tc-grid.from-left { animation: slide-left 0.6s var(--ease) both; }
+
+.tc-day {
+  position: relative; height: 46px; border: 0; border-radius: 12px; padding: 4px 0 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+  background: transparent; color: var(--text); font: inherit;
+  transition: background var(--t) var(--ease), transform 0.3s var(--ease), color var(--t) var(--ease);
+}
+.tc-day:hover { background: rgb(var(--fg) / calc(0.05 * var(--fg-k))); }
+.tc-day:active { transform: scale(0.94); }
+.tc-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-variant-numeric: tabular-nums; transition: background 0.5s var(--ease), color 0.5s var(--ease), box-shadow 0.5s var(--ease); }
+.tc-day.is-outside { color: var(--text-3); opacity: 0.55; }
+.tc-day.is-past:not(.is-today) .tc-num { color: var(--text-2); }
+.tc-day.is-overdue:not(.is-today):not(.is-selected) .tc-num { color: var(--red); }
+.tc-day.is-today .tc-num { background: var(--red); color: #fff; font-weight: 600; }
+.tc-day.is-selected:not(.is-today) .tc-num { background: var(--text); color: var(--bg, #000); font-weight: 600; }
+:root[data-theme='light'] .tc-day.is-selected:not(.is-today) .tc-num { color: #fff; }
+.tc-day.is-selected.is-today .tc-num { box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 30%, transparent); }
+.tc-dots { display: flex; gap: 3px; height: 5px; }
+.tc-dots i { width: 5px; height: 5px; border-radius: 50%; }
+.tc-dots i.is-projected { background: transparent; box-shadow: inset 0 0 0 1.2px var(--text-3); }
+.tc-dots i.is-done { background: var(--text-3); opacity: 0.6; }
+
+/* Carga de la semana (columna derecha) */
+.tc-load { justify-self: center; width: 6px; height: 34px; border-radius: 99px; background: rgb(var(--fg) / calc(0.06 * var(--fg-k))); display: flex; align-items: flex-end; overflow: hidden; }
+.tc-load i { width: 100%; height: calc(var(--l) * 100%); border-radius: inherit; transition: height 0.9s var(--ease), background 0.6s var(--ease); }
+.tc-load.is-low i { background: var(--green); }
+.tc-load.is-mid i { background: var(--orange); }
+.tc-load.is-high i { background: var(--red); }
+
+/* Agenda del día seleccionado */
+.tc-agenda { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgb(var(--fg) / calc(0.07 * var(--fg-k))); animation: rise 0.5s var(--ease) both; }
+.tc-agenda-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px; }
+.tc-agenda-head h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.tc-agenda-head span { font-size: 12px; font-weight: 600; color: var(--text-3); }
+.tc-empty { margin: 4px 4px 2px; font-size: 14px; color: var(--text-3); }
+.tc-pdot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.tc-projected { cursor: default; color: var(--text-2); }
+.tc-projected:hover { background: transparent; }
+.tc-projected svg { flex-shrink: 0; margin: 0 3px; color: var(--text-3); }
+.tc-undated { margin: 2px 4px 0; font-size: 12px; color: var(--text-3); }
+
+@media (max-width: 600px) {
+  .tc { padding: 14px 10px; }
+  .tc-button { width: 52px; height: 52px; border-radius: 14px; }
+  .tc-button-day { font-size: 24px; }
+  .tc-day { height: 42px; }
+  .tc-weekdays, .tc-week { grid-template-columns: repeat(7, minmax(0, 1fr)) 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc, .tc-reveal { transition: none; }
+}

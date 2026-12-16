@@ -9,6 +9,8 @@ import StreakCard from './components/streak/StreakCard'
 import ProductivityCard from './components/analytics/ProductivityCard'
 import FloatingNav from './components/nav/FloatingNav'
 import TodayCard from './components/today/TodayCard'
+import CalendarButton from './components/calendar/CalendarButton'
+import TaskCalendar from './components/calendar/TaskCalendar'
 import { useHabits } from './hooks/useHabits'
 import { useRoutines } from './hooks/useRoutines'
 import { useSection } from './hooks/useSection'
@@ -69,6 +71,30 @@ export default function App() {
   const [section, setSection] = useSection()
   const themeApi = useTheme()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // Calendario de tareas: abierto o cerrado se recuerda solo en este dispositivo
+  const [calendarOpen, setCalendarOpen] = useState(() => {
+    try {
+      return localStorage.getItem('todo.ui.calendarOpen') === '1'
+    } catch {
+      return false
+    }
+  })
+  // Sigue montado mientras dura la animación de cierre
+  const [calendarMounted, setCalendarMounted] = useState(calendarOpen)
+  useEffect(() => {
+    if (calendarOpen) return setCalendarMounted(true)
+    const t = setTimeout(() => setCalendarMounted(false), 750)
+    return () => clearTimeout(t)
+  }, [calendarOpen])
+  const toggleCalendar = useCallback(() => setCalendarOpen((v) => !v), [])
+  const closeCalendar = useCallback(() => setCalendarOpen(false), [])
+  useEffect(() => {
+    try {
+      localStorage.setItem('todo.ui.calendarOpen', calendarOpen ? '1' : '0')
+    } catch {
+      /* sin almacenamiento */
+    }
+  }, [calendarOpen])
   const openSettings = useCallback(() => setSettingsOpen(true), [])
 
   // Registros reales de hábitos para Productivity (Habits / Overall)
@@ -192,8 +218,13 @@ export default function App() {
 
       {section === 'todo' ? (
         <div key="todo" className="section section-from-left">
-          <TasksHero total={tasks.length} pending={pending} />
+          <TasksHero total={tasks.length} pending={pending} action={<CalendarButton open={calendarOpen} onClick={toggleCalendar} />} />
           <main className="container">
+            <div className={`tc-reveal ${calendarOpen ? 'is-open' : ''}`}>
+              <div className="tc-clip">
+                {calendarMounted && <TaskCalendar tasks={tasks} today={streak.today} onToggle={onToggleTask} onAddTask={addTask} onClose={closeCalendar} />}
+              </div>
+            </div>
             <TodayCard
               tasks={tasks}
               habits={habitsApi.habits}

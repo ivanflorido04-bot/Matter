@@ -132,15 +132,18 @@ export default function Header({ total, pending, overdue, activity }) {
 }
 
 // Título grande de la sección To-Do List
-export function TasksHero({ total, pending }) {
+export function TasksHero({ total, pending, action }) {
   const done = total - pending
   const today = formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })
   const summary = `${pending} pendiente${pending === 1 ? '' : 's'} · ${done} completada${done === 1 ? '' : 's'}`
   return (
-    <header className="hero">
-      <p className="hero-date">{today}</p>
-      <h1>Mis tareas</h1>
-      <p className="hero-sub">{total === 0 ? 'Empieza añadiendo tu primera tarea' : summary}</p>
+    <header className={`hero ${action ? 'hero-with-action' : ''}`}>
+      <div>
+        <p className="hero-date">{today}</p>
+        <h1>Mis tareas</h1>
+        <p className="hero-sub">{total === 0 ? 'Empieza añadiendo tu primera tarea' : summary}</p>
+      </div>
+      {action}
     </header>
   )
 }
