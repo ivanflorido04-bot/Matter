@@ -215,7 +215,7 @@ export default function App() {
             <StreakCard streak={streak} />
             <FocusCard focus={focus} tasks={tasks} />
             <ChallengesDashCard api={challengesApi} onOpenSection={() => setSection('challenges')} />
-            <ProductivityCard tasks={tasks} habits={habitRecords} />
+            <ProductivityCard tasks={tasks} taskLog={streak.log} habits={habitRecords} />
             <TaskForm onSubmit={addTask} />
             <TasksBoard tasks={tasks} today={streak.today} onToggle={onToggleTask} onUpdate={updateTask} onSubtasks={updateSubtasks} onDelete={deleteTask} onClearCompleted={clearCompleted} />
           </main>

@@ -2,6 +2,8 @@
 //
 // Fuente de datos: los registros reales de la app, sin almacenamiento paralelo.
 //   Tasks  → tareas de useTasks (createdAt, dueDate, completed, completedAt)
+//            + el registro de rachas (completadas por día), para no perder las
+//              tareas completadas que luego se borran
 //   Habits → la app aún no tiene hábitos; el cálculo admite registros con la
 //            misma forma { id, day, done } para cuando existan.
 //
@@ -31,8 +33,9 @@ const localDay = (ts) => {
  * - Una tarea de hoy sin completar no cuenta como fallo: el día no ha terminado.
  * - Sin duplicados (una entrada por id).
  */
-export function taskRecords(tasks, today) {
+export function taskRecords(tasks, today, completionLog = {}) {
   const byId = new Map()
+  const doneByDay = {}
   for (const t of Array.isArray(tasks) ? tasks : []) {
     if (!t || t.id == null || byId.has(t.id)) continue
     const due = typeof t.dueDate === 'string' && ISO_RE.test(t.dueDate) ? t.dueDate : null
@@ -42,8 +45,17 @@ export function taskRecords(tasks, today) {
     if (!day || day > today) continue
     if (!t.completed && day === today) continue
     byId.set(t.id, { id: t.id, day, done: Boolean(t.completed) })
+    if (doneDay) doneByDay[doneDay] = (doneByDay[doneDay] ?? 0) + 1
   }
-  return [...byId.values()]
+  // Tareas completadas que ya no están en la lista (se borraron): el registro de rachas
+  // guarda cuántas se completaron cada día, así que siguen contando como hechas.
+  const out = [...byId.values()]
+  for (const [day, n] of Object.entries(completionLog && typeof completionLog === 'object' ? completionLog : {})) {
+    if (!ISO_RE.test(day) || day > today) continue
+    const missing = Math.floor(Number(n) || 0) - (doneByDay[day] ?? 0)
+    for (let i = 0; i < missing; i++) out.push({ id: `log:${day}:${i}`, day, done: true })
+  }
+  return out
 }
 
 // Valida registros externos (hábitos) con la misma forma
@@ -193,12 +205,12 @@ export function summarize(current, previous) {
 }
 
 /** Todo lo que necesita el gráfico para un periodo y un modo. */
-export function productivity({ tasks, habits = [], period, mode, today }) {
+export function productivity({ tasks, taskLog = {}, habits = [], period, mode, today }) {
   const cur = periodBuckets(period, today, 0)
   const prev = periodBuckets(period, today, -1)
 
   const sources = {
-    tasks: taskRecords(tasks, today),
+    tasks: taskRecords(tasks, today, taskLog),
     habits: sanitizeRecords(habits, today),
   }
   const series = (recs) => ({ current: buildSeries(recs, cur, today), previous: buildSeries(recs, prev, today) })

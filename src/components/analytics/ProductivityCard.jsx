@@ -37,12 +37,12 @@ function ticksFor(period, buckets) {
  * habits: registros { id, day, done } de hábitos. La app todavía no tiene hábitos,
  * así que por defecto está vacío y no se inventa ningún dato.
  */
-export default function ProductivityCard({ tasks, habits = [] }) {
+export default function ProductivityCard({ tasks, taskLog, habits = [] }) {
   const today = useToday()
   const [period, setPeriod] = useState('weekly')
   const [mode, setMode] = useState('overall')
 
-  const stats = useMemo(() => productivity({ tasks, habits, period, mode, today }), [tasks, habits, period, mode, today])
+  const stats = useMemo(() => productivity({ tasks, taskLog, habits, period, mode, today }), [tasks, taskLog, habits, period, mode, today])
   const { buckets, prevBuckets, current, previous, byCat, summary } = stats
   const text = PERIOD_TEXT[period]
 
