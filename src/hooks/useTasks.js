@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useLocalStorage } from './useLocalStorage'
+import { normalizeRepeat, toggleWithRepeat } from '../utils/recurrence'
 
 // Toda la lógica de tareas en un solo sitio. Más adelante se puede
 // sustituir localStorage por una API o base de datos sin tocar los componentes.
@@ -13,6 +14,7 @@ export function useTasks() {
       category: data.category,
       priority: data.priority,
       dueDate: data.dueDate || null,
+      repeat: normalizeRepeat(data.repeat),
       completed: false,
       completedAt: null,
       createdAt: new Date().toISOString(),
@@ -25,15 +27,9 @@ export function useTasks() {
     [setTasks],
   )
 
-  // completedAt guarda cuándo se completó (lo usa el sistema de rachas)
-  const toggleTask = useCallback((id) =>
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === id
-          ? { ...t, completed: !t.completed, completedAt: t.completed ? null : new Date().toISOString() }
-          : t,
-      ),
-    ), [setTasks])
+  // completedAt guarda cuándo se completó (lo usa el sistema de rachas).
+  // Si la tarea se repite, al completarla se crea la siguiente (utils/recurrence.js)
+  const toggleTask = useCallback((id) => setTasks((prev) => toggleWithRepeat(prev, id)), [setTasks])
 
   const deleteTask = useCallback((id) => setTasks((prev) => prev.filter((t) => t.id !== id)), [setTasks])
 

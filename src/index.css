@@ -2173,7 +2173,8 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--text); transition: backg
   .app { padding: 10px 12px 56px; }
   .hero { padding: 28px 4px 16px; }
   .task-form-row .field { flex: 1 1 calc(50% - 4px); min-width: 0; justify-content: center; }
-  .task-form-row .date-trigger { flex-basis: 100%; }
+  /* Fecha y repetición comparten fila */
+  .task-form-row .date-trigger { flex: 1 1 calc(50% - 4px); min-width: 0; }
   .filter-controls { flex-direction: column; }
   .search { flex: none; }
   .filter-select { justify-content: space-between; }

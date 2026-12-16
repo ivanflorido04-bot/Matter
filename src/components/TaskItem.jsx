@@ -2,7 +2,8 @@ import { memo, useState } from 'react'
 import TaskForm from './TaskForm'
 import { priorityLabel } from '../utils/constants'
 import { formatRelative, todayISO } from '../utils/dates'
-import { CalendarIcon, CheckIcon, PencilIcon, TrashIcon } from './Icons'
+import { CalendarIcon, CheckIcon, LoopIcon, PencilIcon, TrashIcon } from './Icons'
+import { normalizeRepeat, repeatLabel } from '../utils/recurrence'
 
 function isOverdue(task, today) {
   if (!task.dueDate || task.completed) return false
@@ -20,7 +21,7 @@ function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onDelete }) {
           submitLabel="Guardar"
           onCancel={() => setEditing(false)}
           onSubmit={(data) => {
-            onUpdate(task.id, { ...data, title: data.title.trim(), dueDate: data.dueDate || null })
+            onUpdate(task.id, { ...data, title: data.title.trim(), dueDate: data.dueDate || null, repeat: normalizeRepeat(data.repeat) })
             setEditing(false)
           }}
         />
@@ -58,6 +59,12 @@ function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onDelete }) {
               <CalendarIcon />
               {overdue ? 'Vencida · ' : ''}
               {formatRelative(task.dueDate)}
+            </span>
+          )}
+          {repeatLabel(task.repeat) && (
+            <span className="tag tag-repeat">
+              <LoopIcon width={12} height={12} strokeWidth={2} />
+              {repeatLabel(task.repeat)}
             </span>
           )}
         </div>

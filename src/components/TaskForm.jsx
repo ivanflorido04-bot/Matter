@@ -3,8 +3,9 @@ import { CATEGORIES, PRIORITIES } from '../utils/constants'
 import { PlusIcon } from './Icons'
 import Select from './ui/Select'
 import DatePicker from './ui/DatePicker'
+import { REPEAT_OPTIONS } from '../utils/recurrence'
 
-const EMPTY = { title: '', category: CATEGORIES[0], priority: 'medium', dueDate: '' }
+const EMPTY = { title: '', category: CATEGORIES[0], priority: 'medium', dueDate: '', repeat: 'none' }
 
 const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: c }))
 const PRIORITY_COLORS = { high: 'var(--red)', medium: 'var(--orange)', low: 'var(--green)' }
@@ -15,7 +16,7 @@ const PRIORITY_OPTIONS = PRIORITIES.map((p) => ({
 }))
 
 export default function TaskForm({ onSubmit, initial = EMPTY, submitLabel = 'Añadir', onCancel }) {
-  const [form, setForm] = useState({ ...EMPTY, ...initial, dueDate: initial.dueDate ?? '' })
+  const [form, setForm] = useState({ ...EMPTY, ...initial, dueDate: initial.dueDate ?? '', repeat: initial.repeat ?? 'none' })
   const editing = Boolean(onCancel)
   const canSubmit = Boolean(form.title.trim())
 
@@ -51,6 +52,7 @@ export default function TaskForm({ onSubmit, initial = EMPTY, submitLabel = 'Añ
         <Select label="Categoría" value={form.category} onChange={setField('category')} options={CATEGORY_OPTIONS} />
         <Select label="Prioridad" value={form.priority} onChange={setField('priority')} options={PRIORITY_OPTIONS} />
         <DatePicker value={form.dueDate} onChange={setField('dueDate')} />
+        <Select label="Repetir" value={form.repeat} onChange={setField('repeat')} options={REPEAT_OPTIONS} />
       </div>
 
       {editing && (
