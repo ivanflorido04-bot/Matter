@@ -61,7 +61,7 @@ export default function AccountPanel() {
           {busy ? 'Cerrando sesión…' : 'Cerrar sesión'}
         </button>
         <p className="settings-note">
-          Tus tareas, hábitos, retos y Coins se sincronizan en todos los dispositivos donde inicies sesión. También se
+          Tus tareas, hábitos, retos, Coins, notas y learnings se sincronizan en todos los dispositivos donde inicies sesión. También se
           quedan guardados aquí, así que la app funciona sin conexión.
         </p>
       </div>
@@ -88,7 +88,7 @@ export default function AccountPanel() {
   return (
     <form className="account" onSubmit={submit} noValidate>
       <p className="settings-note account-intro">
-        Inicia sesión para tener tus tareas, hábitos, retos y Coins en cualquier dispositivo. Lo que ya tienes aquí se
+        Inicia sesión para tener tus tareas, hábitos, retos, Coins, notas y learnings en cualquier dispositivo. Lo que ya tienes aquí se
         conserva y se sube a tu cuenta.
       </p>
       <Segmented

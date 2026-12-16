@@ -2,10 +2,12 @@
  * Reglas para combinar los datos de este dispositivo con los de la nube.
  * Funciones puras (sin React ni red), probadas por separado.
  *
- * Cada "colección" (tareas, hábitos…) se guarda en Supabase como una fila con el mismo JSON
+ * Cada "colección" (tareas, hábitos, notas…) se guarda en Supabase como una fila con el mismo JSON
  * que usa localStorage. Normalmente gana el cambio más reciente; solo cuando los dos lados
  * han cambiado a la vez (p. ej. sin conexión) se combinan sin perder nada:
- *   - listas con id (tareas, hábitos, retos, recompensas, movimientos de Coins): unión por id
+ *   - listas con id (tareas, hábitos, retos, recompensas, movimientos de Coins, notas,
+ *     learnings): unión por id; en notas y learnings, si se editó la misma en los dos
+ *     lados, gana la edición más reciente
  *   - registros por día (rachas, hábitos): unión de días
  *   - valores sueltos (temporizador Focus, resumen de racha): gana este dispositivo
  */
@@ -20,6 +22,8 @@ export const SYNC_KEYS = [
   'todo.challenges',
   'todo.rewards.ledger',
   'todo.rewards.items',
+  'knowledge.notes',
+  'knowledge.learning',
 ]
 
 // Valores iniciales (los mismos que usan los hooks cuando no hay nada guardado)
@@ -33,9 +37,11 @@ export const DEFAULTS = {
   'todo.challenges': [],
   'todo.rewards.ledger': [],
   'todo.rewards.items': [],
+  'knowledge.notes': [],
+  'knowledge.learning': [],
 }
 
-const BY_ID = new Set(['todo.tasks', 'todo.habits', 'todo.challenges', 'todo.rewards.ledger', 'todo.rewards.items'])
+const BY_ID = new Set(['todo.tasks', 'todo.habits', 'todo.challenges', 'todo.rewards.ledger', 'todo.rewards.items', 'knowledge.notes', 'knowledge.learning'])
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 export const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -53,7 +59,14 @@ function unionById(local, remote, sortByAt) {
   const L = Array.isArray(local) ? local.filter((x) => x && x.id != null) : []
   const R = Array.isArray(remote) ? remote.filter((x) => x && x.id != null) : []
   const seen = new Set(L.map((x) => x.id))
-  const out = [...L, ...R.filter((x) => !seen.has(x.id))]
+  // Si el mismo elemento se editó en los dos lados y guarda su fecha de edición (notas,
+  // learnings), se queda la versión más reciente; si no, la de este dispositivo
+  const remoteById = new Map(R.map((x) => [x.id, x]))
+  const newer = (l) => {
+    const r = remoteById.get(l.id)
+    return r && l.updatedAt && r.updatedAt && String(r.updatedAt) > String(l.updatedAt) ? r : l
+  }
+  const out = [...L.map(newer), ...R.filter((x) => !seen.has(x.id))]
   if (sortByAt) out.sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')))
   return out
 }
