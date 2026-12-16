@@ -5,6 +5,7 @@
 // de donde sale (span) para poder quitarlo del título o ignorarlo si el usuario quiere.
 
 import { addDays, parseISO, toISO } from './dates'
+import { splitList } from './subtasks'
 
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado']
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
@@ -174,6 +175,23 @@ export function parseTask(text, today) {
   return res
 }
 
+// Quita puntuación y conectores que se quedan colgando al final ("…, y es", "para el", "el")
+const DANGLING = '(?:y|e|o|que|es|para|el|la|los|las|de|del|a|al|en|por|con|pero)'
+function tidy(text) {
+  let out = text
+  for (let i = 0; i < 4; i++) {
+    out = out
+      .replace(/\s*[,;:.]+\s*(?=[,;:.]|$)/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\s+([,.;:])/g, '$1')
+      .trim()
+    const m = normalize(out).match(new RegExp(`(?:[\\s,;:.]+|^)${DANGLING}$`))
+    if (m) out = out.slice(0, m.index)
+    out = out.replace(/^[\s,;:.]+|[\s,;:.]+$/g, '')
+  }
+  return out
+}
+
 /** Título limpio: quita los trozos detectados (salvo los ignorados), muletillas y conectores sueltos */
 export function cleanTitle(text, parsed, ignore = new Set()) {
   const spans = ['date', 'priority', 'category', 'repeat']
@@ -182,21 +200,7 @@ export function cleanTitle(text, parsed, ignore = new Set()) {
     .sort((a, b) => b.start - a.start)
   let out = text
   for (const { start, end } of spans) out = `${out.slice(0, start)} ${out.slice(end)}`
-  // Conectores que se quedan colgando al quitar trozos ("…, y es", "para el", "el")
-  const DANGLING = '(?:y|e|o|que|es|para|el|la|los|las|de|del|a|al|en|por|con|pero)'
-  const norm = () => normalize(out)
-  for (let i = 0; i < 4; i++) {
-    out = out
-      .replace(/\s*[,;:.]+\s*(?=[,;:.]|$)/g, '')
-      .replace(/\s{2,}/g, ' ')
-      .replace(/\s+([,.;:])/g, '$1')
-      .trim()
-    const tail = new RegExp(`(?:[\\s,;:.]+|^)${DANGLING}$`)
-    const n = norm()
-    const m = n.match(tail)
-    if (m) out = out.slice(0, m.index)
-    out = out.replace(/^[\s,;:.]+|[\s,;:.]+$/g, '')
-  }
+  out = tidy(out)
   // Muletillas del principio
   for (let i = 0; i < 3; i++) {
     const m = normalize(out).match(LEADING)
@@ -211,9 +215,18 @@ export function cleanTitle(text, parsed, ignore = new Set()) {
 export function quickTask(text, today, { defaults = {}, ignore = new Set() } = {}) {
   const p = parseTask(text, today)
   const pick = (k) => (p[k] && !ignore.has(k) ? p[k].value : undefined)
+  let title = cleanTitle(text, p, ignore) || text.trim()
+  // "Preparar examen: tema 1, tema 2 y tema 3" → subtareas
+  let subtasks = []
+  const list = ignore.has('subtasks') ? null : splitList(title)
+  if (list) {
+    title = tidy(list.title)
+    subtasks = list.items
+  }
   return {
     parsed: p,
-    title: cleanTitle(text, p, ignore) || text.trim(),
+    subtasks,
+    title,
     dueDate: pick('date') ?? defaults.dueDate ?? null,
     priority: pick('priority') ?? defaults.priority ?? 'medium',
     category: pick('category') ?? (!ignore.has('category') && p.hint) ?? defaults.category,

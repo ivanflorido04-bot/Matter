@@ -1,4 +1,5 @@
 import { addDays, parseISO, toISO } from './dates'
+import { listOf, resetSubtasks } from './subtasks'
 
 /**
  * Tareas que se repiten.
@@ -73,6 +74,8 @@ export function toggleWithRepeat(tasks, id, now = new Date()) {
       completedAt: null,
       createdAt: now.toISOString(),
     }
+    // Las subtareas se copian sin marcar para la siguiente vez
+    if (listOf(task).length) next.subtasks = resetSubtasks(listOf(task))
     return [next, ...rest]
   }
 

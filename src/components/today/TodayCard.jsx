@@ -5,6 +5,7 @@ import { CheckIcon, ChevronIcon, PlusIcon, TimerIcon } from '../Icons'
 import { onColor } from '../../utils/habits'
 import { buildToday, earnedToday, greeting } from '../../utils/today'
 import { quickTask } from '../../utils/quickAdd'
+import { progress as subProgress } from '../../utils/subtasks'
 
 const MAX_TASKS = 5
 const C = 2 * Math.PI * 30
@@ -30,7 +31,8 @@ function NextUp({ next, focusIdle, onTask, onStep, onHabit, onChallenge, onFocus
     icon = 'pen'
     color = next.overdue ? 'var(--red)' : 'var(--accent)'
     title = next.task.title
-    context = next.overdue ? 'Tarea · vencida' : 'Tarea · para hoy'
+    const sp = subProgress(next.task)
+    context = `${next.overdue ? 'Tarea · vencida' : 'Tarea · para hoy'}${sp.total ? ` · ${sp.done}/${sp.total} subtareas` : ''}`
     act = () => onTask(next.task.id)
   } else if (next.kind === 'challenge') {
     icon = next.challenge.icon
@@ -85,7 +87,7 @@ function TodayCard({ tasks, habits, habitLog, routines, routineLog, challenges, 
     if (!title) return
     // También entiende frases naturales ("llamar a Juan, es urgente"); sin fecha, es para hoy
     const t = quickTask(title, today, { defaults: { dueDate: today, category: 'Personal' } })
-    onAddTask({ title: t.title, category: t.category, priority: t.priority, dueDate: t.dueDate, repeat: t.repeat ?? 'none' })
+    onAddTask({ title: t.title, category: t.category, priority: t.priority, dueDate: t.dueDate, repeat: t.repeat ?? 'none', subtasks: t.subtasks })
     setDraft('')
   }
 
@@ -162,6 +164,7 @@ function TodayCard({ tasks, habits, habitLog, routines, routineLog, challenges, 
                   <button type="button" role="checkbox" aria-checked={done} className={`td-row ${done ? 'is-done' : ''}`} onClick={() => onToggleTask(task.id)}>
                     <Tick done={done} />
                     <span className="td-row-title">{task.title}</span>
+                    {subProgress(task).total > 0 && !done && <span className="td-badge">{subProgress(task).done}/{subProgress(task).total}</span>}
                     {overdue && <span className="td-badge is-overdue">Vencida</span>}
                     {task.priority === 'high' && !done && !overdue && <span className="td-badge">Alta</span>}
                   </button>

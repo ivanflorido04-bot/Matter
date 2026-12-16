@@ -1,7 +1,7 @@
 import TaskItem from './TaskItem'
 import { SparkleIcon } from './Icons'
 
-export default function TaskList({ tasks, today, onToggle, onUpdate, onDelete }) {
+export default function TaskList({ tasks, today, onToggle, onUpdate, onSubtasks, onDelete }) {
   if (tasks.length === 0) {
     return (
       <div className="empty glass">
@@ -15,7 +15,7 @@ export default function TaskList({ tasks, today, onToggle, onUpdate, onDelete })
   return (
     <ul className="task-list">
       {tasks.map((task) => (
-        <TaskItem key={task.id} task={task} today={today} onToggle={onToggle} onUpdate={onUpdate} onDelete={onDelete} />
+        <TaskItem key={task.id} task={task} today={today} onToggle={onToggle} onUpdate={onUpdate} onSubtasks={onSubtasks} onDelete={onDelete} />
       ))}
     </ul>
   )

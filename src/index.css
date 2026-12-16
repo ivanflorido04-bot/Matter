@@ -3099,3 +3099,34 @@ input[type='search']::-webkit-search-cancel-button:hover { background: rgb(var(-
 .qa-chip button:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .qa-error { font-size: 13px; color: var(--orange); }
 @media (prefers-reduced-motion: reduce) { .mic-btn.is-listening::after { animation: none; } }
+
+/* =========================================================
+   Subtareas
+   ========================================================= */
+.task-item { flex-wrap: wrap; }
+button.tag { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 500; transition: background var(--t) var(--ease), color var(--t) var(--ease); }
+.tag-subs { font-variant-numeric: tabular-nums; }
+.tag-subs:hover { background: var(--fill-hover); color: var(--text); }
+.tag-subs.is-all { color: color-mix(in srgb, var(--green) var(--ink-amt), var(--ink-to)); background: color-mix(in srgb, var(--green) 14%, transparent); }
+.task-item.is-open .tag-subs { color: var(--text); }
+.subs-bar { height: 3px; margin-top: 8px; max-width: 220px; border-radius: 99px; overflow: hidden; background: rgb(var(--fg) / calc(0.07 * var(--fg-k))); }
+.subs-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transition: transform 0.9s var(--ease), background 0.6s var(--ease); }
+.is-done .subs-bar span { background: var(--text-3); }
+/* Todas las subtareas hechas: el check invita a completar la tarea */
+.check.is-ready { border-color: var(--green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 18%, transparent); animation: pop 0.6s var(--ease); }
+
+.subs-reveal { flex-basis: 100%; display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t) var(--ease); }
+.subs-reveal.is-open { grid-template-rows: 1fr; }
+.subs-clip { overflow: hidden; min-height: 0; }
+.subs { padding: 4px 0 2px 40px; display: flex; flex-direction: column; gap: 4px; animation: rise 0.5s var(--ease) both; }
+.subs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.sub { display: flex; align-items: center; gap: 4px; border-radius: 12px; transition: background var(--t) var(--ease); }
+.sub:hover { background: rgb(var(--fg) / calc(0.04 * var(--fg-k))); }
+.sub-toggle { flex: 1; min-width: 0; min-height: 38px; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sub-title { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; transition: color var(--t) var(--ease); }
+.sub.is-done .sub-title { color: var(--text-3); text-decoration: line-through; }
+.sub-remove { width: 30px; height: 30px; flex-shrink: 0; opacity: 0; transition: opacity var(--t) var(--ease); }
+.sub:hover .sub-remove, .sub-remove:focus-visible { opacity: 0.7; }
+@media (hover: none) { .sub-remove { opacity: 0.5; } }
+.subs-add { margin: 2px 0 0; }
+@media (max-width: 600px) { .subs { padding-left: 8px; } }

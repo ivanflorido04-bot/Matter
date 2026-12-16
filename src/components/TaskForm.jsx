@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { CATEGORIES, PRIORITIES, priorityLabel } from '../utils/constants'
-import { CalendarIcon, CloseIcon, LoopIcon, MicIcon, PlusIcon } from './Icons'
+import { CalendarIcon, ChecklistIcon, CloseIcon, LoopIcon, MicIcon, PlusIcon } from './Icons'
 import Select from './ui/Select'
 import DatePicker from './ui/DatePicker'
 import { REPEAT_OPTIONS, repeatLabel } from '../utils/recurrence'
@@ -68,6 +68,7 @@ export default function TaskForm({ onSubmit, initial = EMPTY, submitLabel = 'Añ
       priority: value('priority'),
       dueDate: value('dueDate'),
       repeat: value('repeat'),
+      subtasks: quick?.subtasks ?? [],
     })
     if (!editing) {
       setForm(EMPTY)
@@ -87,6 +88,7 @@ export default function TaskForm({ onSubmit, initial = EMPTY, submitLabel = 'Añ
     if (p) chips.push({ key: 'priority', dot: PRIORITY_COLORS[p], label: `Prioridad ${priorityLabel(p).toLowerCase()}` })
     const c = detected('category')
     if (c) chips.push({ key: 'category', label: c })
+    if (quick.subtasks.length) chips.push({ key: 'subtasks', icon: <ChecklistIcon width={12} height={12} />, label: `${quick.subtasks.length} subtareas` })
   }
   const showTitle = quick && quick.title !== form.title.trim() && chips.length > 0
 

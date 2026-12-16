@@ -150,3 +150,10 @@ export const MicIcon = (p) => (
     <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
   </svg>
 )
+
+export const ChecklistIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="m3.5 6.5 1.6 1.6L8 5M3.5 13.5l1.6 1.6L8 12" />
+    <path d="M11 7h9.5M11 14h9.5M11 20h9.5M5 20h.01" />
+  </svg>
+)

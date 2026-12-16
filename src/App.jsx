@@ -62,7 +62,7 @@ const SECTIONS = [
 ]
 
 export default function App() {
-  const { tasks, addTask, updateTask, toggleTask, deleteTask, clearCompleted } = useTasks()
+  const { tasks, addTask, updateTask, updateSubtasks, toggleTask, deleteTask, clearCompleted } = useTasks()
   const streak = useStreak()
   const habitsApi = useHabits()
   const routinesApi = useRoutines()
@@ -217,7 +217,7 @@ export default function App() {
             <ChallengesDashCard api={challengesApi} onOpenSection={() => setSection('challenges')} />
             <ProductivityCard tasks={tasks} habits={habitRecords} />
             <TaskForm onSubmit={addTask} />
-            <TasksBoard tasks={tasks} today={streak.today} onToggle={onToggleTask} onUpdate={updateTask} onDelete={deleteTask} onClearCompleted={clearCompleted} />
+            <TasksBoard tasks={tasks} today={streak.today} onToggle={onToggleTask} onUpdate={updateTask} onSubtasks={updateSubtasks} onDelete={deleteTask} onClearCompleted={clearCompleted} />
           </main>
         </div>
       ) : (

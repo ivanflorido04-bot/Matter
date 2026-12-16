@@ -2,16 +2,27 @@ import { memo, useState } from 'react'
 import TaskForm from './TaskForm'
 import { priorityLabel } from '../utils/constants'
 import { formatRelative, todayISO } from '../utils/dates'
-import { CalendarIcon, CheckIcon, LoopIcon, PencilIcon, TrashIcon } from './Icons'
+import { CalendarIcon, CheckIcon, ChecklistIcon, CloseIcon, LoopIcon, PencilIcon, PlusIcon, TrashIcon } from './Icons'
 import { normalizeRepeat, repeatLabel } from '../utils/recurrence'
+import { MAX_SUBTASK, MAX_SUBTASKS, addSubtask, listOf, progress, removeSubtask, toggleSubtask } from '../utils/subtasks'
 
 function isOverdue(task, today) {
   if (!task.dueDate || task.completed) return false
   return task.dueDate < today
 }
 
-function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onDelete }) {
+function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onSubtasks, onDelete }) {
   const [editing, setEditing] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState('')
+  const subs = listOf(task)
+  const sp = progress(task)
+  const addSub = (e) => {
+    e.preventDefault()
+    if (!draft.trim()) return
+    onSubtasks(task.id, (list) => addSubtask(list, draft))
+    setDraft('')
+  }
 
   if (editing) {
     return (
@@ -34,14 +45,15 @@ function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onDelete }) {
   const isNew = Date.now() - Date.parse(task.createdAt ?? 0) < 1500
 
   return (
-    <li className={`glass task-item ${isNew ? 'task-enter' : ''} priority-${task.priority} ${task.completed ? 'is-done' : ''}`}>
+    <li className={`glass task-item ${isNew ? 'task-enter' : ''} priority-${task.priority} ${task.completed ? 'is-done' : ''} ${open ? 'is-open' : ''}`}>
       <button
         type="button"
         role="checkbox"
         aria-checked={task.completed}
-        className="check"
+        className={`check ${sp.all && !task.completed ? 'is-ready' : ''}`}
         onClick={() => onToggle(task.id)}
         aria-label={task.completed ? 'Marcar como pendiente' : 'Marcar como completada'}
+        title={sp.all && !task.completed ? 'Todas las subtareas hechas: ¡complétala!' : undefined}
       >
         <CheckIcon width={13} height={13} />
       </button>
@@ -67,16 +79,66 @@ function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onDelete }) {
               {repeatLabel(task.repeat)}
             </span>
           )}
+          {sp.total > 0 && (
+            <button type="button" className={`tag tag-subs ${sp.all ? 'is-all' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={`Subtareas: ${sp.done} de ${sp.total}. ${open ? 'Ocultar' : 'Mostrar'}`}>
+              <ChecklistIcon width={12} height={12} />
+              {sp.done}/{sp.total}
+            </button>
+          )}
         </div>
+        {sp.total > 0 && (
+          <div className="subs-bar" aria-hidden="true">
+            <span style={{ transform: `scaleX(${sp.done / sp.total})` }} />
+          </div>
+        )}
       </div>
 
       <div className="task-actions">
+        {sp.total === 0 && (
+          <button className="icon-btn" onClick={() => setOpen((v) => !v)} aria-label="Añadir subtareas" aria-expanded={open} title="Subtareas">
+            <ChecklistIcon />
+          </button>
+        )}
         <button className="icon-btn" onClick={() => setEditing(true)} aria-label="Editar tarea" title="Editar">
           <PencilIcon />
         </button>
         <button className="icon-btn danger" onClick={() => onDelete(task.id)} aria-label="Eliminar tarea" title="Eliminar">
           <TrashIcon />
         </button>
+      </div>
+
+      <div className={`subs-reveal ${open ? 'is-open' : ''}`}>
+        <div className="subs-clip">
+          {open && (
+            <div className="subs">
+              {subs.length > 0 && (
+                <ul className="subs-list">
+                  {subs.map((s) => (
+                    <li key={s.id} className={`sub ${s.done ? 'is-done' : ''}`}>
+                      <button type="button" role="checkbox" aria-checked={s.done} className="sub-toggle" onClick={() => onSubtasks(task.id, (list) => toggleSubtask(list, s.id))}>
+                        <span className={`td-tick ${s.done ? 'is-done' : ''}`}>
+                          <CheckIcon width={11} height={11} />
+                        </span>
+                        <span className="sub-title">{s.title}</span>
+                      </button>
+                      <button type="button" className="icon-btn sub-remove" onClick={() => onSubtasks(task.id, (list) => removeSubtask(list, s.id))} aria-label={`Quitar ${s.title}`}>
+                        <CloseIcon width={12} height={12} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {subs.length < MAX_SUBTASKS && (
+                <form className="td-add subs-add" onSubmit={addSub}>
+                  <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={subs.length ? 'Añadir otra subtarea' : 'Primera subtarea'} aria-label="Nueva subtarea" maxLength={MAX_SUBTASK} autoFocus={subs.length === 0} />
+                  <button type="submit" className="icon-btn" disabled={!draft.trim()} aria-label="Añadir subtarea">
+                    <PlusIcon width={16} height={16} />
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </li>
   )

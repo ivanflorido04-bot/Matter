@@ -8,7 +8,7 @@ const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 }
  * Filtros + lista de tareas. Los filtros viven aquí (y no en App) para que escribir en
  * el buscador solo vuelva a pintar la lista, no todo el panel.
  */
-function TasksBoard({ tasks, today, onToggle, onUpdate, onDelete, onClearCompleted }) {
+function TasksBoard({ tasks, today, onToggle, onUpdate, onSubtasks, onDelete, onClearCompleted }) {
   const [status, setStatus] = useState('all')
   const [category, setCategory] = useState('all')
   const [search, setSearch] = useState('')
@@ -37,7 +37,7 @@ function TasksBoard({ tasks, today, onToggle, onUpdate, onDelete, onClearComplet
         search={search}
         onSearchChange={setSearch}
       />
-      <TaskList tasks={visibleTasks} today={today} onToggle={onToggle} onUpdate={onUpdate} onDelete={onDelete} />
+      <TaskList tasks={visibleTasks} today={today} onToggle={onToggle} onUpdate={onUpdate} onSubtasks={onSubtasks} onDelete={onDelete} />
       {tasks.some((t) => t.completed) && (
         <button className="btn btn-glass glass clear-btn" onClick={onClearCompleted}>
           Borrar completadas
