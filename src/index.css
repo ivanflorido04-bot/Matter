@@ -3109,6 +3109,8 @@ button.tag { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-we
 .tag-subs:hover { background: var(--fill-hover); color: var(--text); }
 .tag-subs.is-all { color: color-mix(in srgb, var(--green) var(--ink-amt), var(--ink-to)); background: color-mix(in srgb, var(--green) 14%, transparent); }
 .task-item.is-open .tag-subs { color: var(--text); }
+.subs-chevron { width: 11px; height: 11px; flex-shrink: 0; margin-left: -1px; opacity: 0.7; transition: transform var(--t) var(--ease); }
+.task-item.is-open .subs-chevron { transform: rotate(180deg); }
 .subs-bar { height: 3px; margin-top: 8px; max-width: 220px; border-radius: 99px; overflow: hidden; background: rgb(var(--fg) / calc(0.07 * var(--fg-k))); }
 .subs-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transition: transform 0.9s var(--ease), background 0.6s var(--ease); }
 .is-done .subs-bar span { background: var(--text-3); }
@@ -3129,4 +3131,5 @@ button.tag { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-we
 .sub:hover .sub-remove, .sub-remove:focus-visible { opacity: 0.7; }
 @media (hover: none) { .sub-remove { opacity: 0.5; } }
 .subs-add { margin: 2px 0 0; }
+.subs-hide { align-self: flex-start; margin-left: 8px; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--accent) var(--ink-amt), var(--ink-to)); cursor: pointer; }
 @media (max-width: 600px) { .subs { padding-left: 8px; } }

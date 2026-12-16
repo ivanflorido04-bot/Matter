@@ -1,10 +1,37 @@
-import { memo, useState } from 'react'
+import { memo, useState, useSyncExternalStore } from 'react'
 import TaskForm from './TaskForm'
 import { priorityLabel } from '../utils/constants'
 import { formatRelative, todayISO } from '../utils/dates'
-import { CalendarIcon, CheckIcon, ChecklistIcon, CloseIcon, LoopIcon, PencilIcon, PlusIcon, TrashIcon } from './Icons'
+import { CalendarIcon, CheckIcon, ChecklistIcon, ChevronIcon, CloseIcon, LoopIcon, PencilIcon, PlusIcon, TrashIcon } from './Icons'
 import { normalizeRepeat, repeatLabel } from '../utils/recurrence'
 import { MAX_SUBTASK, MAX_SUBTASKS, addSubtask, listOf, progress, removeSubtask, toggleSubtask } from '../utils/subtasks'
+
+// Subtareas abiertas o cerradas: solo en este dispositivo (no va en la tarea ni se sincroniza).
+// Un único objeto compartido { [taskId]: true }; cada tarea solo se vuelve a pintar si cambia la suya.
+const OPEN_KEY = 'todo.ui.openSubtasks'
+let openMap = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem(OPEN_KEY))
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {}
+  } catch {
+    return {}
+  }
+})()
+const openListeners = new Set()
+const subscribeOpen = (fn) => (openListeners.add(fn), () => openListeners.delete(fn))
+function setSubsOpen(id, value) {
+  if (Boolean(openMap[id]) === value) return
+  openMap = { ...openMap }
+  if (value) openMap[id] = true
+  else delete openMap[id]
+  try {
+    localStorage.setItem(OPEN_KEY, JSON.stringify(openMap))
+  } catch {
+    /* almacenamiento no disponible: se recuerda hasta recargar */
+  }
+  openListeners.forEach((fn) => fn())
+}
+const useSubsOpen = (id) => useSyncExternalStore(subscribeOpen, () => Boolean(openMap[id]))
 
 function isOverdue(task, today) {
   if (!task.dueDate || task.completed) return false
@@ -13,7 +40,10 @@ function isOverdue(task, today) {
 
 function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onSubtasks, onDelete }) {
   const [editing, setEditing] = useState(false)
-  const [open, setOpen] = useState(false)
+  const open = useSubsOpen(task.id)
+  const setOpen = (v) => setSubsOpen(task.id, typeof v === 'function' ? v(open) : v)
+  // El foco va al campo solo al abrir desde ☑, no al recargar con la tarea ya abierta
+  const [focusAdd, setFocusAdd] = useState(false)
   const [draft, setDraft] = useState('')
   const subs = listOf(task)
   const sp = progress(task)
@@ -83,6 +113,7 @@ function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onSubtasks, on
             <button type="button" className={`tag tag-subs ${sp.all ? 'is-all' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={`Subtareas: ${sp.done} de ${sp.total}. ${open ? 'Ocultar' : 'Mostrar'}`}>
               <ChecklistIcon width={12} height={12} />
               {sp.done}/{sp.total}
+              <ChevronIcon className="subs-chevron" width={11} height={11} />
             </button>
           )}
         </div>
@@ -95,7 +126,7 @@ function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onSubtasks, on
 
       <div className="task-actions">
         {sp.total === 0 && (
-          <button className="icon-btn" onClick={() => setOpen((v) => !v)} aria-label="Añadir subtareas" aria-expanded={open} title="Subtareas">
+          <button className="icon-btn" onClick={() => { setFocusAdd(!open); setOpen((v) => !v) }} aria-label="Añadir subtareas" aria-expanded={open} title="Subtareas">
             <ChecklistIcon />
           </button>
         )}
@@ -130,12 +161,15 @@ function TaskItem({ task, today = todayISO(), onToggle, onUpdate, onSubtasks, on
               )}
               {subs.length < MAX_SUBTASKS && (
                 <form className="td-add subs-add" onSubmit={addSub}>
-                  <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={subs.length ? 'Añadir otra subtarea' : 'Primera subtarea'} aria-label="Nueva subtarea" maxLength={MAX_SUBTASK} autoFocus={subs.length === 0} />
+                  <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={subs.length ? 'Añadir otra subtarea' : 'Primera subtarea'} aria-label="Nueva subtarea" maxLength={MAX_SUBTASK} autoFocus={focusAdd && subs.length === 0} />
                   <button type="submit" className="icon-btn" disabled={!draft.trim()} aria-label="Añadir subtarea">
                     <PlusIcon width={16} height={16} />
                   </button>
                 </form>
               )}
+              <button type="button" className="subs-hide" onClick={() => setOpen(false)}>
+                Ocultar subtareas
+              </button>
             </div>
           )}
         </div>
