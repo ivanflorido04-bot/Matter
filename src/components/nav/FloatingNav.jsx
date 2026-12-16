@@ -34,6 +34,7 @@ const THUMB_SLOW = supportsLinear ? spring(200, 22) : { easing: 'cubic-bezier(0.
 const ICONS = {
   todo: <><rect x="4" y="4" width="16" height="16" rx="4.5" /><path d="m8.5 12.2 2.4 2.4 4.6-5" /></>,
   habits: <><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3L19.5 9" /><path d="M19.5 4.5V9H15" /><path d="M19.5 12a7.5 7.5 0 0 1-12.8 5.3L4.5 15" /><path d="M4.5 19.5V15H9" /></>,
+  routines: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3.5 6 1.2 1.2L7 5" /><path d="m3.5 12 1.2 1.2L7 11" /><circle cx="5" cy="18" r="1.4" /></>,
   challenges: <><path d="M8 4h8v5a4 4 0 0 1-8 0Z" /><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 3.5M16 6h2.5a2.5 2.5 0 0 1-2.6 3.5M12 13v3.5M8.5 20h7M9.5 20l.6-3.5h3.8l.6 3.5" /></>,
   rewards: <><rect x="4" y="9" width="16" height="11" rx="2.5" /><path d="M3.5 9h17M12 9v11" /><path d="M12 9c-1.2-3.4-5.5-4.3-5.5-1.6C6.5 9 9.5 9 12 9Zm0 0c1.2-3.4 5.5-4.3 5.5-1.6C17.5 9 14.5 9 12 9Z" /></>,
   knowledge: <><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 16.5Z" /><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5Z" /></>,

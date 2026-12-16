@@ -12,6 +12,7 @@
 export const REWARDS = {
   task: { coins: 10, xp: 15 },
   habit: { coins: 15, xp: 20 },
+  routine: { coins: 20, xp: 30 }, // rutina completa (todos sus pasos del día)
   focus: { coins: 10, xp: 25 },
   challenge: { coins: 50, xp: 120 },
   // Hitos especiales

@@ -14,10 +14,14 @@ const STATUS_TEXT = {
   missed: 'No completado',
   before: 'Antes de crear el hábito',
   future: 'Todavía no ha llegado',
+  off: 'No tocaba este día',
 }
 
 // Calendario de actividad tipo "contribuciones": columnas = semanas, filas = días.
-export default function Heatmap({ days, today, start, color }) {
+// getStatus (opcional): calcula el estado de cada día (p. ej. rutinas con días que no tocan)
+// texts (opcional): sustituye algunos textos del tooltip
+export default function Heatmap({ days, today, start, color, getStatus, texts }) {
+  const label = (status) => texts?.[status] ?? STATUS_TEXT[status]
   const wrapRef = useRef(null)
   const [weeks, setWeeks] = useState(16)
   const [offset, setOffset] = useState(0)
@@ -109,7 +113,7 @@ export default function Heatmap({ days, today, start, color }) {
             {cols.map((col, ci) => (
               <div className="heatmap-col" key={col[0]} style={{ '--ci': ci }}>
                 {col.map((iso) => {
-                  const status = cellStatus(iso, days, today, start)
+                  const status = getStatus ? getStatus(iso) : cellStatus(iso, days, today, start)
                   const isToday = iso === today
                   return (
                     <span
@@ -118,7 +122,7 @@ export default function Heatmap({ days, today, start, color }) {
                       className={`cell ${isToday ? 'is-today' : ''}`}
                       data-status={status}
                       data-iso={iso}
-                      aria-label={`${fmt(iso, { dateStyle: 'full' })}: ${STATUS_TEXT[status]}`}
+                      aria-label={`${fmt(iso, { dateStyle: 'full' })}: ${label(status)}`}
                     />
                   )
                 })}
@@ -136,7 +140,7 @@ export default function Heatmap({ days, today, start, color }) {
         {tip && (
           <>
             <strong>{cap(fmt(tip.iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</strong>
-            <span className={`tip-status s-${tip.status}`}>{STATUS_TEXT[tip.status]}</span>
+            <span className={`tip-status s-${tip.status}`}>{label(tip.status)}</span>
           </>
         )}
       </div>

@@ -76,7 +76,7 @@ src/
 ## Sincronización entre dispositivos (Supabase)
 
 - Proyecto de Supabase: **Productivity Hub**. Tabla `public.user_data`: una fila por colección
-  (tareas, hábitos, retos, Coins, notas y learnings del Knowledge Hub…) y usuario, con el mismo JSON que usa `localStorage`.
+  (tareas, hábitos, rutinas, retos, Coins, notas y learnings del Knowledge Hub…) y usuario, con el mismo JSON que usa `localStorage`.
 - Seguridad: RLS activado; cada usuario solo puede leer y modificar sus propias filas.
 - La app sigue funcionando sin cuenta y sin conexión (`localStorage` es la base). Con sesión
   iniciada (Ajustes → Cuenta y sincronización), los cambios se suben ~0,8 s después y llegan

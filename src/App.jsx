@@ -9,6 +9,7 @@ import StreakCard from './components/streak/StreakCard'
 import ProductivityCard from './components/analytics/ProductivityCard'
 import FloatingNav from './components/nav/FloatingNav'
 import { useHabits } from './hooks/useHabits'
+import { useRoutines } from './hooks/useRoutines'
 import { useSection } from './hooks/useSection'
 import { useFocusTimer } from './hooks/useFocusTimer'
 import FocusCard from './components/focus/FocusCard'
@@ -37,6 +38,7 @@ function preloadable(load) {
   return Section
 }
 const HabitsSection = preloadable(() => import('./components/habits/HabitsSection'))
+const RoutinesSection = preloadable(() => import('./components/routines/RoutinesSection'))
 const ChallengesSection = preloadable(() => import('./components/challenges/ChallengesSection'))
 const RewardsSection = preloadable(() => import('./components/rewards/RewardsSection'))
 const KnowledgeSection = preloadable(() => import('./components/knowledge/KnowledgeSection'))
@@ -44,6 +46,7 @@ const KnowledgeSection = preloadable(() => import('./components/knowledge/Knowle
 const SECTIONS = [
   { value: 'todo', label: 'To-Do List', short: 'To-Do' },
   { value: 'habits', label: 'Habit Tracker', short: 'Habits' },
+  { value: 'routines', label: 'Routines', short: 'Routines' },
   { value: 'challenges', label: 'Challenges', short: 'Challenges' },
   { value: 'rewards', label: 'Rewards', short: 'Rewards' },
   { value: 'knowledge', label: 'Knowledge Hub', short: 'Hub' },
@@ -53,6 +56,7 @@ export default function App() {
   const { tasks, addTask, updateTask, toggleTask, deleteTask, clearCompleted } = useTasks()
   const streak = useStreak()
   const habitsApi = useHabits()
+  const routinesApi = useRoutines()
   const [section, setSection] = useSection()
   const themeApi = useTheme()
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -96,7 +100,7 @@ export default function App() {
   })
 
   useEffect(() => {
-    const preload = () => [HabitsSection, ChallengesSection, RewardsSection, KnowledgeSection].forEach((S) => S.preload())
+    const preload = () => [HabitsSection, RoutinesSection, ChallengesSection, RewardsSection, KnowledgeSection].forEach((S) => S.preload())
     if (typeof requestIdleCallback === 'function') {
       const id = requestIdleCallback(preload, { timeout: 3000 })
       return () => cancelIdleCallback(id)
@@ -172,6 +176,18 @@ export default function App() {
                 if (done) game.awardActivity('habit', key, `Hábito: ${h.name}`)
                 else game.revokeActivity(key, `Hábito desmarcado: ${h.name}`)
               }}
+            />
+          </main>
+        ) : section === 'routines' ? (
+          <main key="routines" className="section section-from-right habits-container">
+            <RoutinesSection
+              api={routinesApi}
+              onCompleted={(r) => {
+                if (!r) return
+                setActivity({ id: Date.now(), title: `Rutina: ${r.name}` })
+                game.awardActivity('routine', `routine:${r.id}:${routinesApi.today}`, `Rutina completada: ${r.name}`)
+              }}
+              onReopened={(r) => r && game.revokeActivity(`routine:${r.id}:${routinesApi.today}`, `Rutina desmarcada: ${r.name}`)}
             />
           </main>
         ) : section === 'challenges' ? (

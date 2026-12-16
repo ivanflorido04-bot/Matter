@@ -6,9 +6,9 @@
  * que usa localStorage. Normalmente gana el cambio más reciente; solo cuando los dos lados
  * han cambiado a la vez (p. ej. sin conexión) se combinan sin perder nada:
  *   - listas con id (tareas, hábitos, retos, recompensas, movimientos de Coins, notas,
- *     learnings): unión por id; en notas y learnings, si se editó la misma en los dos
+ *     learnings, rutinas): unión por id; en notas, learnings y rutinas, si se editó la misma en los dos
  *     lados, gana la edición más reciente
- *   - registros por día (rachas, hábitos): unión de días
+ *   - registros por día (rachas, hábitos, rutinas): unión de días (en rutinas, también de pasos)
  *   - valores sueltos (temporizador Focus, resumen de racha): gana este dispositivo
  */
 
@@ -24,6 +24,8 @@ export const SYNC_KEYS = [
   'todo.rewards.items',
   'knowledge.notes',
   'knowledge.learning',
+  'todo.routines',
+  'todo.routines.log',
 ]
 
 // Valores iniciales (los mismos que usan los hooks cuando no hay nada guardado)
@@ -39,9 +41,11 @@ export const DEFAULTS = {
   'todo.rewards.items': [],
   'knowledge.notes': [],
   'knowledge.learning': [],
+  'todo.routines': [],
+  'todo.routines.log': {},
 }
 
-const BY_ID = new Set(['todo.tasks', 'todo.habits', 'todo.challenges', 'todo.rewards.ledger', 'todo.rewards.items', 'knowledge.notes', 'knowledge.learning'])
+const BY_ID = new Set(['todo.tasks', 'todo.habits', 'todo.challenges', 'todo.rewards.ledger', 'todo.rewards.items', 'knowledge.notes', 'knowledge.learning', 'todo.routines'])
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 export const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -84,6 +88,11 @@ export function mergeValues(key, local, remote) {
   if (BY_ID.has(key)) return unionById(local, remote, key === 'todo.rewards.ledger')
   if (key === 'todo.streak.log') return unionDays(local, remote, (a, b) => Math.max(Number(a) || 0, Number(b) || 0))
   if (key === 'todo.habits.log') return unionDays(local, remote, (a, b) => unionDays(a, b, () => 1))
+  if (key === 'todo.routines.log') {
+    // Por rutina y día: unión de los pasos marcados en cada dispositivo
+    const day = (a, b) => ({ steps: [...new Set([...(a?.steps ?? []), ...(b?.steps ?? [])])], done: Boolean(a?.done || b?.done) })
+    return unionDays(local, remote, (a, b) => unionDays(a, b, day))
+  }
   return local
 }
 
